@@ -4,6 +4,7 @@
 
 var globalData = window.globalData || null;
 let allSchoolRows = [];
+let currentFilteredSchoolRows = [];
 let allCrcRows = [];
 let allGsosRows = [];
 let allCwsnRows = [];
@@ -500,7 +501,18 @@ function openParentNavTab(menuId, defaultTabName) {
 function applyGlobalDataToState() {
   if (!globalData) return;
 
-  if (globalData.school_records) allSchoolRows = globalData.school_records;
+  if (globalData.school_records) {
+    allSchoolRows = globalData.school_records;
+    allSchoolRows.sort((a, b) => {
+      const cA = String(a.cluster_name || '').trim().toUpperCase();
+      const cB = String(b.cluster_name || '').trim().toUpperCase();
+      if (cA !== cB) return cA.localeCompare(cB);
+      const sA = String(a.school_name || '').trim().toUpperCase();
+      const sB = String(b.school_name || '').trim().toUpperCase();
+      return sA.localeCompare(sB);
+    });
+    currentFilteredSchoolRows = allSchoolRows;
+  }
 
   // Merge Principal Contact Data from window.principalData
   if (window.principalData && window.principalData.records) {
@@ -9389,6 +9401,7 @@ function applyAllSchoolFilters() {
     return matchMgt && matchCat && matchCrc && matchSearch;
   });
 
+  currentFilteredSchoolRows = filtered;
   updateDashboardCards(filtered);
   renderCrcTable(filtered);
   renderSchoolTable(filtered);
@@ -9535,14 +9548,74 @@ function renderSchoolTable(records) {
   if (!tbody) return;
   tbody.innerHTML = "";
 
-  if (heading) heading.innerHTML = `<i class="fa-solid fa-building-columns" style="color:#0284c7;"></i> SCHOOL-WISE STUDENT ENTRY DETAILS (JR. KG TO CLASS 12) — Showing ${records.length} Schools`;
+  currentFilteredSchoolRows = (records && Array.isArray(records)) ? records : allSchoolRows;
 
-  if (!records || records.length === 0) {
+  if (heading) heading.innerHTML = `<i class="fa-solid fa-building-columns" style="color:#0284c7;"></i> SCHOOL-WISE STUDENT ENTRY DETAILS (JR. KG TO CLASS 12) — Showing ${currentFilteredSchoolRows.length} Schools`;
+
+  if (!currentFilteredSchoolRows || currentFilteredSchoolRows.length === 0) {
     tbody.innerHTML = `<tr><td colspan="21" style="text-align:center; color:#64748b; padding:20px;">No matching school records found for selected filters.</td></tr>`;
+    const table = tbody.closest("table");
+    if (table) {
+      let tfoot = table.querySelector("tfoot");
+      if (tfoot) tfoot.innerHTML = "";
+    }
     return;
   }
 
-  records.forEach(s => {
+  // Sort strictly by CRC Cluster first, then by School Name
+  const sortedRecords = [...currentFilteredSchoolRows].sort((a, b) => {
+    const cA = String(a.cluster_name || '').trim().toUpperCase();
+    const cB = String(b.cluster_name || '').trim().toUpperCase();
+    if (cA !== cB) return cA.localeCompare(cB);
+    const sA = String(a.school_name || '').trim().toUpperCase();
+    const sB = String(b.school_name || '').trim().toUpperCase();
+    return sA.localeCompare(sB);
+  });
+
+  let totJrKg = 0, totSrKg = 0, totBal = 0;
+  let totC1 = 0, totC2 = 0, totC3 = 0, totC4 = 0, totC5 = 0, totC6 = 0, totC7 = 0, totC8 = 0, totC9 = 0, totC10 = 0, totC11 = 0, totC12 = 0;
+  let totEnrolled = 0;
+
+  const uniqueClusters = new Set(sortedRecords.map(s => String(s.cluster_name || '').trim()));
+  const showClusterHeader = uniqueClusters.size > 1;
+  let currentCluster = null;
+
+  sortedRecords.forEach(s => {
+    const cluster = String(s.cluster_name || 'OTHER').trim();
+    if (showClusterHeader && cluster !== currentCluster) {
+      currentCluster = cluster;
+      const countInCluster = sortedRecords.filter(r => String(r.cluster_name || 'OTHER').trim() === currentCluster).length;
+      const grpTr = document.createElement("tr");
+      grpTr.className = "crc-group-header-row";
+      grpTr.style.background = "#f0fdf4";
+      grpTr.style.borderTop = "2px solid #16a34a";
+      grpTr.style.borderBottom = "1px solid #bbf7d0";
+      grpTr.innerHTML = `
+        <td colspan="21" style="padding:7px 12px; font-weight:800; font-size:12px; color:#034433;">
+          <i class="fa-solid fa-layer-group" style="color:#16a34a; margin-right:6px;"></i> CRC CLUSTER: <strong style="color:#034433; text-transform:uppercase;">${currentCluster}</strong> 
+          <span style="font-weight:600; color:#475569; font-size:11px; margin-left:8px;">(${countInCluster} ${countInCluster === 1 ? 'School' : 'Schools'})</span>
+        </td>
+      `;
+      tbody.appendChild(grpTr);
+    }
+
+    totJrKg += (s.jr_kg || 0);
+    totSrKg += (s.sr_kg || 0);
+    totBal += (s.balvatika || 0);
+    totC1 += (s.class_1 || 0);
+    totC2 += (s.class_2 || 0);
+    totC3 += (s.class_3 || 0);
+    totC4 += (s.class_4 || 0);
+    totC5 += (s.class_5 || 0);
+    totC6 += (s.class_6 || 0);
+    totC7 += (s.class_7 || 0);
+    totC8 += (s.class_8 || 0);
+    totC9 += (s.class_9 || 0);
+    totC10 += (s.class_10 || 0);
+    totC11 += (s.class_11 || 0);
+    totC12 += (s.class_12 || 0);
+    totEnrolled += (s.total || 0);
+
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td><code>${s.school_id}</code></td>
@@ -9569,6 +9642,40 @@ function renderSchoolTable(records) {
     `;
     tbody.appendChild(tr);
   });
+
+  // Table tfoot with Grand Total
+  const table = tbody.closest("table");
+  if (table) {
+    let tfoot = table.querySelector("tfoot");
+    if (!tfoot) {
+      tfoot = document.createElement("tfoot");
+      table.appendChild(tfoot);
+    }
+    tfoot.innerHTML = `
+      <tr style="background:#034433 !important; color:#ffffff !important; font-weight:800; font-size:12px; position:sticky; bottom:0;">
+        <td colspan="2" style="color:#fff !important; font-weight:800; text-align:left; padding:8px 10px;">GRAND TOTAL SUMMARY (${sortedRecords.length} Schools)</td>
+        <td style="color:#fff !important; text-align:center;">-</td>
+        <td style="color:#fff !important; text-align:center;">-</td>
+        <td style="color:#fff !important; text-align:center;">-</td>
+        <td style="color:#fff !important; text-align:center;">${totJrKg.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totSrKg.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center; font-weight:800;">${totBal.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center; font-weight:800;">${totC1.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totC2.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totC3.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totC4.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totC5.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totC6.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totC7.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totC8.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totC9.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totC10.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totC11.toLocaleString()}</td>
+        <td style="color:#fff !important; text-align:center;">${totC12.toLocaleString()}</td>
+        <td style="background:#f97316 !important; color:#fff !important; font-weight:900; font-size:14px; text-align:center;">${totEnrolled.toLocaleString()}</td>
+      </tr>
+    `;
+  }
 }
 
 function initAnalyticsCharts(records) {
@@ -11649,9 +11756,14 @@ function renderUdiseModuleView() {
           </p>
         </div>
 
-        <button class="btn btn-saffron" style="background:#16a34a; font-size:12px; font-weight:800; padding:8px 16px;" onclick="exportSchoolListCSV()">
-          <i class="fa-solid fa-file-csv"></i> Download School Profile CSV
-        </button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-saffron" style="background:#16a34a; font-size:12px; font-weight:800; padding:8px 16px;" onclick="exportSchoolListCSV()">
+            <i class="fa-solid fa-file-csv"></i> Download CSV
+          </button>
+          <button class="btn btn-saffron" style="background:#0284c7; font-size:12px; font-weight:800; padding:8px 16px;" onclick="exportSchoolListExcel()">
+            <i class="fa-solid fa-file-excel"></i> Download Excel
+          </button>
+        </div>
       </div>
     </div>
 
@@ -11748,19 +11860,229 @@ function renderUdiseModuleView() {
 
 
 function exportSchoolListCSV() {
-  const rows = allSchoolRows || [];
-  let csv = "data:text/csv;charset=utf-8,\uFEFF";
-  csv += "DISE Code,School Name,CRC Cluster,Management,Category,Total Students\n";
-  rows.forEach(s => {
-    csv += `"${s.school_id}","${s.school_name}","${s.cluster_name}","${s.management}","${s.category}","${s.total || 0}"\n`;
+  const rows = (currentFilteredSchoolRows && currentFilteredSchoolRows.length > 0) 
+    ? currentFilteredSchoolRows 
+    : (allSchoolRows || []);
+
+  const sortedRows = [...rows].sort((a, b) => {
+    const cA = String(a.cluster_name || '').trim().toUpperCase();
+    const cB = String(b.cluster_name || '').trim().toUpperCase();
+    if (cA !== cB) return cA.localeCompare(cB);
+    const sA = String(a.school_name || '').trim().toUpperCase();
+    const sB = String(b.school_name || '').trim().toUpperCase();
+    return sA.localeCompare(sB);
   });
-  const encodedUri = encodeURI(csv);
+
+  let csv = "\uFEFF"; // UTF-8 BOM
+  csv += "Sr. No.,DISE Code,School Name,CRC Cluster,Management,Category,Jr. KG,Sr. KG,Balvatika,Std 1,Std 2,Std 3,Std 4,Std 5,Std 6,Std 7,Std 8,Std 9,Std 10,Std 11,Std 12,Total Students\n";
+
+  let sumJr = 0, sumSr = 0, sumBal = 0;
+  let sum1 = 0, sum2 = 0, sum3 = 0, sum4 = 0, sum5 = 0, sum6 = 0, sum7 = 0, sum8 = 0, sum9 = 0, sum10 = 0, sum11 = 0, sum12 = 0;
+  let sumTotal = 0;
+
+  sortedRows.forEach((s, idx) => {
+    const jr = Number(s.jr_kg) || 0;
+    const sr = Number(s.sr_kg) || 0;
+    const bal = Number(s.balvatika) || 0;
+    const c1 = Number(s.class_1) || 0;
+    const c2 = Number(s.class_2) || 0;
+    const c3 = Number(s.class_3) || 0;
+    const c4 = Number(s.class_4) || 0;
+    const c5 = Number(s.class_5) || 0;
+    const c6 = Number(s.class_6) || 0;
+    const c7 = Number(s.class_7) || 0;
+    const c8 = Number(s.class_8) || 0;
+    const c9 = Number(s.class_9) || 0;
+    const c10 = Number(s.class_10) || 0;
+    const c11 = Number(s.class_11) || 0;
+    const c12 = Number(s.class_12) || 0;
+    const tot = Number(s.total) || 0;
+
+    sumJr += jr;
+    sumSr += sr;
+    sumBal += bal;
+    sum1 += c1;
+    sum2 += c2;
+    sum3 += c3;
+    sum4 += c4;
+    sum5 += c5;
+    sum6 += c6;
+    sum7 += c7;
+    sum8 += c8;
+    sum9 += c9;
+    sum10 += c10;
+    sum11 += c11;
+    sum12 += c12;
+    sumTotal += tot;
+
+    const sName = (s.school_name || '').replace(/"/g, '""');
+    const cName = (s.cluster_name || '').replace(/"/g, '""');
+    const mgt = (s.management || '').replace(/"/g, '""');
+    const cat = (s.category || '').replace(/"/g, '""');
+
+    csv += `${idx + 1},"${s.school_id}","${sName}","${cName}","${mgt}","${cat}",${jr},${sr},${bal},${c1},${c2},${c3},${c4},${c5},${c6},${c7},${c8},${c9},${c10},${c11},${c12},${tot}\n`;
+  });
+
+  // GRAND TOTAL SUMMARY ROW AT THE BOTTOM
+  csv += `"","TOTAL / GRAND TOTAL","${sortedRows.length} Schools","","","",${sumJr},${sumSr},${sumBal},${sum1},${sum2},${sum3},${sum4},${sum5},${sum6},${sum7},${sum8},${sum9},${sum10},${sum11},${sum12},${sumTotal}\n`;
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  link.setAttribute("href", encodedUri);
-  link.setAttribute("download", "KADI_All_Schools_List.csv");
+  link.setAttribute("href", url);
+  link.setAttribute("download", `KADI_School_Wise_Student_Entry_Report_${new Date().toISOString().slice(0, 10)}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportSchoolListExcel() {
+  const rows = (currentFilteredSchoolRows && currentFilteredSchoolRows.length > 0) 
+    ? currentFilteredSchoolRows 
+    : (allSchoolRows || []);
+
+  const sortedRows = [...rows].sort((a, b) => {
+    const cA = String(a.cluster_name || '').trim().toUpperCase();
+    const cB = String(b.cluster_name || '').trim().toUpperCase();
+    if (cA !== cB) return cA.localeCompare(cB);
+    const sA = String(a.school_name || '').trim().toUpperCase();
+    const sB = String(b.school_name || '').trim().toUpperCase();
+    return sA.localeCompare(sB);
+  });
+
+  if (typeof XLSX === 'undefined') {
+    exportSchoolListCSV();
+    return;
+  }
+
+  try {
+    const headers = [
+      "Sr. No.",
+      "DISE Code",
+      "School Name",
+      "CRC Cluster",
+      "Management",
+      "Category",
+      "Jr. KG",
+      "Sr. KG",
+      "Balvatika",
+      "Std 1",
+      "Std 2",
+      "Std 3",
+      "Std 4",
+      "Std 5",
+      "Std 6",
+      "Std 7",
+      "Std 8",
+      "Std 9",
+      "Std 10",
+      "Std 11",
+      "Std 12",
+      "Total Students"
+    ];
+
+    const dataRows = [headers];
+
+    let sumJr = 0, sumSr = 0, sumBal = 0;
+    let sum1 = 0, sum2 = 0, sum3 = 0, sum4 = 0, sum5 = 0, sum6 = 0, sum7 = 0, sum8 = 0, sum9 = 0, sum10 = 0, sum11 = 0, sum12 = 0;
+    let sumTotal = 0;
+
+    sortedRows.forEach((s, idx) => {
+      const jr = Number(s.jr_kg) || 0;
+      const sr = Number(s.sr_kg) || 0;
+      const bal = Number(s.balvatika) || 0;
+      const c1 = Number(s.class_1) || 0;
+      const c2 = Number(s.class_2) || 0;
+      const c3 = Number(s.class_3) || 0;
+      const c4 = Number(s.class_4) || 0;
+      const c5 = Number(s.class_5) || 0;
+      const c6 = Number(s.class_6) || 0;
+      const c7 = Number(s.class_7) || 0;
+      const c8 = Number(s.class_8) || 0;
+      const c9 = Number(s.class_9) || 0;
+      const c10 = Number(s.class_10) || 0;
+      const c11 = Number(s.class_11) || 0;
+      const c12 = Number(s.class_12) || 0;
+      const tot = Number(s.total) || 0;
+
+      sumJr += jr;
+      sumSr += sr;
+      sumBal += bal;
+      sum1 += c1;
+      sum2 += c2;
+      sum3 += c3;
+      sum4 += c4;
+      sum5 += c5;
+      sum6 += c6;
+      sum7 += c7;
+      sum8 += c8;
+      sum9 += c9;
+      sum10 += c10;
+      sum11 += c11;
+      sum12 += c12;
+      sumTotal += tot;
+
+      dataRows.push([
+        idx + 1,
+        s.school_id,
+        s.school_name,
+        s.cluster_name,
+        s.management,
+        s.category,
+        jr,
+        sr,
+        bal,
+        c1,
+        c2,
+        c3,
+        c4,
+        c5,
+        c6,
+        c7,
+        c8,
+        c9,
+        c10,
+        c11,
+        c12,
+        tot
+      ]);
+    });
+
+    // GRAND TOTAL SUMMARY ROW AT THE BOTTOM
+    dataRows.push([
+      "",
+      "TOTAL / GRAND TOTAL",
+      `${sortedRows.length} Schools`,
+      "",
+      "",
+      "",
+      sumJr,
+      sumSr,
+      sumBal,
+      sum1,
+      sum2,
+      sum3,
+      sum4,
+      sum5,
+      sum6,
+      sum7,
+      sum8,
+      sum9,
+      sum10,
+      sum11,
+      sum12,
+      sumTotal
+    ]);
+
+    const ws = XLSX.utils.aoa_to_sheet(dataRows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "School Wise Enrolment");
+    XLSX.writeFile(wb, `KADI_School_Wise_Student_Entry_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  } catch (err) {
+    console.error("Excel export error:", err);
+    exportSchoolListCSV();
+  }
 }
 
 

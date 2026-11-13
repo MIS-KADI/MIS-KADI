@@ -406,9 +406,14 @@
                   <i class="fa-solid fa-building-columns" style="color:#0284c7;"></i> SCHOOL-WISE STUDENT ENTRY DETAILS (JR. KG TO CLASS 12)
                 </h3>
 
-                <button class="btn btn-saffron" style="font-size:12px; background:#16a34a;" onclick="exportSchoolListCSV()">
-                  <i class="fa-solid fa-file-csv"></i> Download CSV
-                </button>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn btn-saffron" style="font-size:12px; background:#16a34a; font-weight:700;" onclick="exportSchoolListCSV()">
+                    <i class="fa-solid fa-file-csv"></i> Download CSV
+                  </button>
+                  <button class="btn btn-saffron" style="font-size:12px; background:#0284c7; font-weight:700;" onclick="exportSchoolListExcel()">
+                    <i class="fa-solid fa-file-excel"></i> Download Excel
+                  </button>
+                </div>
               </div>
 
               <!-- FILTER CONTROLS BAR -->
