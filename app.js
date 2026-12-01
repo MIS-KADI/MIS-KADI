@@ -9082,7 +9082,7 @@ function exportCtsTeachersPivotExcel() {
 
 // ═════════════════════════════════════════════════════════════════════════════
 // MEDIUM OF INSTRUCTION MODULE (Source: ALL SCHOOL medium of instruction.xlsx)
-// Interactive KPIs, School-Wise Directory, Analytics Charts & Pivot Matrix
+// Strictly Based on FINAL Medium · KPIs, Filters, Directory, Charts & Pivot
 // ═════════════════════════════════════════════════════════════════════════════
 
 const MEDIUM_BADGE_MAP = {
@@ -9159,17 +9159,17 @@ function renderMediumInstructionModuleView() {
     </div>
 
     <!-- Official Header Banner -->
-    <div style="background:linear-gradient(135deg, #0b2545 0%, #046c4e 100%); color:#ffffff; border-radius:12px; padding:20px 24px; margin-bottom:20px; box-shadow:0 4px 14px rgba(11,37,69,0.18);">
+    <div style="background:linear-gradient(135deg, #0b2545 0%, #046c4e 100%); color:#ffffff; border-radius:12px; padding:20px 24px; margin-bottom:20px; border-bottom:4px solid #f97316; box-shadow:0 4px 14px rgba(11,37,69,0.2);">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
         <div>
           <div style="display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28); padding:3px 12px; border-radius:20px; font-size:11px; font-weight:800; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">
-            <i class="fa-solid fa-language" style="color:#fde047;"></i> Samagra Shiksha · UDISE+ Medium of Instruction Master
+            <i class="fa-solid fa-language" style="color:#fde047;"></i> Samagra Shiksha · FINAL Medium of Instruction Master
           </div>
-          <h2 style="font-size:22px; font-weight:900; margin:0 0 6px; letter-spacing:0.3px; display:flex; align-items:center; gap:10px;">
+          <h2 style="font-size:22px; font-weight:900; margin:0 0 6px; letter-spacing:0.3px; display:flex; align-items:center; gap:10px; color:#ffffff;">
             <i class="fa-solid fa-school-circle-check" style="color:#fde047;"></i> SCHOOL MEDIUM OF INSTRUCTION &amp; ENROLMENT PORTAL
           </h2>
-          <div style="font-size:12.5px; opacity:0.92; line-height:1.5; max-width:850px;">
-            Complete medium-wise classification (<strong>Gujarati, English, Hindi &amp; Sanskrit</strong>), dual-medium status, and class-wise enrolment (<strong>Jr. KG to Std 12</strong>) across all <strong>${totSchools} Schools</strong> &amp; <strong>${totStudents.toLocaleString()} Students</strong> in Kadi Block (Source: <code>ALL SCHOOL medium of instruction.xlsx</code>).
+          <div style="font-size:12.5px; color:#e2e8f0; line-height:1.5; max-width:850px;">
+            Verified <strong>FINAL Medium</strong> classification (<strong>Gujarati, English, Hindi &amp; Sanskrit</strong>) and class-wise student enrolment (<strong>Jr. KG to Std 12</strong>) across <strong>${totSchools} Schools</strong> &amp; <strong>${totStudents.toLocaleString()} Students</strong> in Kadi Block.
           </div>
         </div>
 
@@ -9203,73 +9203,67 @@ function renderMediumInstructionModuleView() {
       </button>
     </div>
 
-    <!-- MULTI-DIMENSIONAL FILTER & EXPORT BAR -->
-    <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; padding:16px 18px; margin-bottom:20px; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+    <!-- POLISHED MULTI-DIMENSIONAL FILTER & REPORT BAR -->
+    <div style="background:linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border:1px solid #cbd5e1; border-top:3px solid #046c4e; border-radius:12px; padding:16px 20px; margin-bottom:20px; box-shadow:0 3px 10px rgba(0,0,0,0.04);">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
-        <div style="font-size:13px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px;">
-          <i class="fa-solid fa-sliders" style="color:#046c4e;"></i> MULTI-DIMENSIONAL FILTERS &amp; REPORT DOWNLOADS:
-          <span id="badgeMediumFilteredCount" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:11px; font-weight:800; padding:3px 10px; border-radius:12px;">
+        <div style="font-size:13px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <i class="fa-solid fa-sliders" style="color:#046c4e;"></i> FILTERS &amp; OFFICIAL REPORTS:
+          <span id="badgeMediumFilteredCount" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:11.5px; font-weight:800; padding:4px 12px; border-radius:9999px;">
             Showing ${totSchools} Schools (${totStudents.toLocaleString()} Students)
           </span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button onclick="exportMediumInstructionCSV()" class="btn" style="background:#16a34a; color:#fff; font-weight:800; font-size:11.5px; padding:7px 14px; border-radius:6px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+          <button onclick="exportMediumInstructionCSV()" class="btn" style="background:#16a34a; color:#fff; font-weight:800; font-size:11.5px; padding:8px 14px; border-radius:6px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 5px rgba(22,163,74,0.25);">
             <i class="fa-solid fa-file-csv"></i> Download CSV (All Standards + Total)
           </button>
-          <button onclick="exportMediumInstructionExcel()" class="btn" style="background:#0284c7; color:#fff; font-weight:800; font-size:11.5px; padding:7px 14px; border-radius:6px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-            <i class="fa-solid fa-file-excel"></i> Download Excel (.xlsx)
+          <button onclick="exportMediumInstructionExcel()" class="btn" style="background:#0284c7; color:#fff; font-weight:800; font-size:11.5px; padding:8px 14px; border-radius:6px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 5px rgba(2,132,199,0.25);">
+            <i class="fa-solid fa-file-excel"></i> Download Proper Excel (.xlsx)
           </button>
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; align-items:end;">
+      <!-- Quick FINAL Medium Filter Pills -->
+      <div id="mediumQuickPillsBar" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px; padding-bottom:12px; border-bottom:1px dashed #cbd5e1;"></div>
+
+      <!-- Clean 5-Column Aligned Filter Controls -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; align-items:end;">
         <div>
-          <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;"><i class="fa-solid fa-language" style="color:#046c4e;"></i> FINAL Medium:</label>
-          <select id="selMediumFilterFinal" class="form-control" onchange="filterMediumInstructionRows()" style="height:36px; font-size:11.5px; font-weight:700;">
-            <option value="ALL">-- All Media (${mediaList.length}) --</option>
-            ${mediaList.map(m => `<option value="${m}">${m} Medium</option>`).join("")}
+          <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:4px;"><i class="fa-solid fa-language" style="color:#046c4e;"></i> FINAL Medium:</label>
+          <select id="selMediumFilterFinal" class="form-control" onchange="filterMediumInstructionRows()" style="height:38px; font-size:12px; font-weight:700; background:#ffffff;">
+            <option value="ALL">-- All FINAL Media (4) --</option>
+            ${mediaList.map(m => `<option value="${m}">${getMediumBadgeStyle(m).code}</option>`).join("")}
           </select>
         </div>
 
         <div>
-          <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;"><i class="fa-solid fa-sitemap" style="color:#8b5cf6;"></i> CRC Cluster:</label>
-          <select id="selMediumFilterCluster" class="form-control" onchange="filterMediumInstructionRows()" style="height:36px; font-size:11.5px; font-weight:700;">
+          <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:4px;"><i class="fa-solid fa-sitemap" style="color:#8b5cf6;"></i> CRC Cluster:</label>
+          <select id="selMediumFilterCluster" class="form-control" onchange="filterMediumInstructionRows()" style="height:38px; font-size:12px; font-weight:700; background:#ffffff;">
             <option value="ALL">-- All ${clusters.length} CRC Clusters --</option>
             ${clusters.map(c => `<option value="${c}">${c}</option>`).join("")}
           </select>
         </div>
 
         <div>
-          <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;"><i class="fa-solid fa-landmark" style="color:#0284c7;"></i> Management:</label>
-          <select id="selMediumFilterMgt" class="form-control" onchange="filterMediumInstructionRows()" style="height:36px; font-size:11.5px; font-weight:700;">
+          <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:4px;"><i class="fa-solid fa-landmark" style="color:#0284c7;"></i> Management:</label>
+          <select id="selMediumFilterMgt" class="form-control" onchange="filterMediumInstructionRows()" style="height:38px; font-size:12px; font-weight:700; background:#ffffff;">
             <option value="ALL">-- All Managements --</option>
             ${managements.map(m => `<option value="${m}">${m}</option>`).join("")}
           </select>
         </div>
 
         <div>
-          <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;"><i class="fa-solid fa-layer-group" style="color:#ea580c;"></i> Category:</label>
-          <select id="selMediumFilterCategory" class="form-control" onchange="filterMediumInstructionRows()" style="height:36px; font-size:11.5px; font-weight:700;">
+          <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:4px;"><i class="fa-solid fa-layer-group" style="color:#ea580c;"></i> School Category:</label>
+          <select id="selMediumFilterCategory" class="form-control" onchange="filterMediumInstructionRows()" style="height:38px; font-size:12px; font-weight:700; background:#ffffff;">
             <option value="ALL">-- All Categories --</option>
             ${categories.map(c => `<option value="${c}">${c}</option>`).join("")}
           </select>
         </div>
 
-        <div>
-          <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;"><i class="fa-solid fa-code-branch" style="color:#d97706;"></i> Secondary / Dual Medium:</label>
-          <select id="selMediumFilterDual" class="form-control" onchange="filterMediumInstructionRows()" style="height:36px; font-size:11.5px; font-weight:700;">
-            <option value="ALL">-- All Medium Status --</option>
-            <option value="DUAL">Has Medinstr 2 (Dual Medium)</option>
-            <option value="OVERRIDE">FINAL Verified != Medinstr 1</option>
-            <option value="SINGLE">Single Medium Only</option>
-          </select>
-        </div>
-
         <div style="grid-column: span 2;">
-          <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:3px;"><i class="fa-solid fa-magnifying-glass"></i> Search School / DISE / Cluster:</label>
+          <label style="font-size:11px; font-weight:800; color:#334155; display:block; margin-bottom:4px;"><i class="fa-solid fa-magnifying-glass" style="color:#046c4e;"></i> Search School / DISE / Cluster:</label>
           <div style="display:flex; gap:6px;">
-            <input type="text" id="searchMediumInput" class="form-control" placeholder="Search School Name, 11-digit DISE Code, Cluster or Medium..." onkeyup="filterMediumInstructionRows()" style="height:36px; font-size:11.5px; font-weight:700; flex:1;" />
-            <button onclick="resetMediumInstructionFilters()" class="btn" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-weight:800; padding:0 12px; height:36px; border-radius:6px; cursor:pointer;" title="Reset All Filters">
+            <input type="text" id="searchMediumInput" class="form-control" placeholder="Type School Name, 11-digit DISE Code, Cluster or Medium..." onkeyup="filterMediumInstructionRows()" style="height:38px; font-size:12px; font-weight:700; flex:1; background:#ffffff;" />
+            <button onclick="resetMediumInstructionFilters()" class="btn" style="background:#0f172a; color:#ffffff; font-weight:800; padding:0 14px; height:38px; border-radius:6px; cursor:pointer;" title="Reset All Filters">
               <i class="fa-solid fa-arrow-rotate-left"></i> Reset
             </button>
           </div>
@@ -9281,35 +9275,34 @@ function renderMediumInstructionModuleView() {
     <div id="mediumDirectoryContainer" style="display:block;">
       <div style="background:#ffffff; border-radius:10px; border:1px solid #cbd5e1; padding:18px; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-          <div style="font-size:14px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px;">
+          <div style="font-size:14.5px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px;">
             <i class="fa-solid fa-building-columns" style="color:#046c4e;"></i>
-            <span>SCHOOL-WISE MEDIUM OF INSTRUCTION &amp; ENROLMENT (CRC CLUSTER GROUPED)</span>
+            <span>SCHOOL-WISE FINAL MEDIUM DIRECTORY (CRC CLUSTER GROUPED)</span>
           </div>
           <div style="font-size:11.5px; font-weight:700; color:#64748b;">
-            Click any school name to inspect full class-by-class Boys/Girls breakdown (Jr. KG to Std 12)
+            Click any school name to inspect standard-wise Boys &amp; Girls enrolment (Jr. KG to Std 12)
           </div>
         </div>
 
-        <div style="overflow-x:auto; max-height:640px;">
+        <div style="overflow-x:auto; max-height:640px; border:1px solid #cbd5e1; border-radius:8px;">
           <table class="custom-table" id="tblMediumDirectory" style="width:100%; border-collapse:collapse;">
             <thead>
-              <tr style="position:sticky; top:0; z-index:3; background:#034433; color:#ffffff;">
-                <th style="width:42px; text-align:center;">#</th>
-                <th style="width:105px;">DISE Code</th>
-                <th style="min-width:230px;">School Name</th>
-                <th style="min-width:140px;">CRC Cluster</th>
-                <th style="min-width:125px;">Management</th>
-                <th style="min-width:140px;">Category</th>
-                <th style="text-align:center;">FINAL Medium</th>
-                <th style="text-align:center;">Medinstr 1 / 2</th>
-                <th style="text-align:right;">Pre-Pri</th>
-                <th style="text-align:right;">Std 1-5</th>
-                <th style="text-align:right;">Std 6-8</th>
-                <th style="text-align:right;">Std 9-12</th>
-                <th style="text-align:right;">Boys</th>
-                <th style="text-align:right;">Girls</th>
-                <th style="text-align:right;">Total</th>
-                <th style="text-align:center; width:74px;">View</th>
+              <tr>
+                <th style="width:42px; text-align:center; color:#ffffff !important; background:#034433 !important;">#</th>
+                <th style="width:108px; color:#ffffff !important; background:#034433 !important;">DISE Code</th>
+                <th style="min-width:240px; color:#ffffff !important; background:#034433 !important;">School Name</th>
+                <th style="min-width:140px; color:#ffffff !important; background:#034433 !important;">CRC Cluster</th>
+                <th style="min-width:125px; color:#ffffff !important; background:#034433 !important;">Management</th>
+                <th style="min-width:140px; color:#ffffff !important; background:#034433 !important;">Category</th>
+                <th style="text-align:center; color:#ffffff !important; background:#034433 !important;">FINAL Medium</th>
+                <th style="text-align:right; color:#ffffff !important; background:#034433 !important;">Pre-Pri</th>
+                <th style="text-align:right; color:#ffffff !important; background:#034433 !important;">Std 1-5</th>
+                <th style="text-align:right; color:#ffffff !important; background:#034433 !important;">Std 6-8</th>
+                <th style="text-align:right; color:#ffffff !important; background:#034433 !important;">Std 9-12</th>
+                <th style="text-align:right; color:#ffffff !important; background:#034433 !important;">Boys</th>
+                <th style="text-align:right; color:#ffffff !important; background:#034433 !important;">Girls</th>
+                <th style="text-align:right; color:#ffffff !important; background:#034433 !important;">Total Enrolled</th>
+                <th style="text-align:center; width:74px; color:#ffffff !important; background:#034433 !important;">View</th>
               </tr>
             </thead>
             <tbody id="tbodyMediumDirectory"></tbody>
@@ -9323,7 +9316,7 @@ function renderMediumInstructionModuleView() {
     <div id="mediumChartsContainer" style="display:none;">
       <div style="background:#ffffff; border-radius:10px; border:1px solid #cbd5e1; padding:14px 18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div style="font-size:13.5px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px;">
-          <i class="fa-solid fa-chart-line" style="color:#0284c7;"></i> MEDIUM OF INSTRUCTION VISUAL ANALYTICS
+          <i class="fa-solid fa-chart-line" style="color:#0284c7;"></i> FINAL MEDIUM VISUAL ANALYTICS
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <span style="font-size:11.5px; font-weight:800; color:#475569;">Analyze Metric:</span>
@@ -9339,7 +9332,7 @@ function renderMediumInstructionModuleView() {
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(460px, 1fr)); gap:18px;">
         <div style="background:#ffffff; border-radius:10px; border:1px solid #cbd5e1; padding:18px; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
           <h3 id="titleMediumChartDist" style="font-size:14px; font-weight:800; color:#0f172a; margin:0 0 12px; display:flex; align-items:center; gap:8px;">
-            <i class="fa-solid fa-chart-pie" style="color:#16a34a;"></i> MEDIUM OF INSTRUCTION SHARE
+            <i class="fa-solid fa-chart-pie" style="color:#16a34a;"></i> FINAL MEDIUM SHARE
           </h3>
           <div style="height:320px; position:relative;">
             <canvas id="chartMediumDistCanvas"></canvas>
@@ -9376,54 +9369,53 @@ function renderMediumInstructionModuleView() {
     </div>
 
     <!-- VIEW 3: CROSS-TABULATED PIVOT MATRIX -->
-    <div id="mediumPivotContainer" style="display:none;">
-      <div style="background:#ffffff; border-radius:10px; border:1px solid #cbd5e1; padding:18px; box-shadow:0 2px 6px rgba(0,0,0,0.04);">
+    <div id="mediumPivotContainer" style="display:none;" class="pivot-container">
+      <div class="pivot-card" style="border:1px solid #cbd5e1; padding:20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:12px;">
           <div>
-            <h3 style="font-size:15px; font-weight:800; color:#0f172a; margin:0 0 4px; display:flex; align-items:center; gap:8px;">
-              <i class="fa-solid fa-table-cells" style="color:#d97706;"></i> MEDIUM OF INSTRUCTION CROSS-TABULATED PIVOT MATRIX
+            <h3 style="font-size:15.5px; font-weight:900; color:#0f172a; margin:0 0 4px; display:flex; align-items:center; gap:8px;">
+              <i class="fa-solid fa-table-cells" style="color:#d97706;"></i> FINAL MEDIUM CROSS-TABULATED PIVOT MATRIX
             </h3>
             <div style="font-size:11.5px; color:#64748b;">
-              Analyze schools and student enrolment across CRC Clusters, Mediums, Managements, Categories, and Educational Stages with live row &amp; grand totals.
+              Analyze schools and student enrolment across CRC Clusters, FINAL Media, Managements, Categories, and Educational Stages with share % bars and grand totals.
             </div>
           </div>
           <div style="display:flex; gap:8px;">
-            <button onclick="exportMediumPivotCSV()" class="btn" style="background:#16a34a; color:#fff; font-weight:800; font-size:11px; padding:7px 12px; border-radius:6px; border:none; cursor:pointer;">
+            <button onclick="exportMediumPivotCSV()" class="btn" style="background:#16a34a; color:#fff; font-weight:800; font-size:11.5px; padding:7px 13px; border-radius:6px; border:none; cursor:pointer;">
               <i class="fa-solid fa-file-csv"></i> Export Pivot CSV
             </button>
-            <button onclick="exportMediumPivotExcel()" class="btn" style="background:#0284c7; color:#fff; font-weight:800; font-size:11px; padding:7px 12px; border-radius:6px; border:none; cursor:pointer;">
+            <button onclick="exportMediumPivotExcel()" class="btn" style="background:#0284c7; color:#fff; font-weight:800; font-size:11.5px; padding:7px 13px; border-radius:6px; border:none; cursor:pointer;">
               <i class="fa-solid fa-file-excel"></i> Export Pivot Excel
             </button>
           </div>
         </div>
 
-        <div style="display:flex; gap:16px; align-items:center; margin-bottom:16px; background:#f8fafc; padding:12px 16px; border-radius:8px; border:1px solid #e2e8f0; flex-wrap:wrap;">
+        <div style="display:flex; gap:16px; align-items:center; margin-bottom:16px; background:#f8fafc; padding:12px 16px; border-radius:8px; border:1px solid #cbd5e1; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <label style="font-size:12px; font-weight:800; color:#0f172a;"><i class="fa-solid fa-arrows-up-down"></i> Row Dimension:</label>
-            <select id="selMediumPivotRow" class="form-control" onchange="onMediumPivotConfigChange()" style="height:36px; font-size:12px; font-weight:700; width:210px;">
+            <label style="font-size:12px; font-weight:800; color:#0f172a;"><i class="fa-solid fa-arrows-up-down" style="color:#046c4e;"></i> Row Dimension:</label>
+            <select id="selMediumPivotRow" class="form-control" onchange="onMediumPivotConfigChange()" style="height:36px; font-size:12px; font-weight:700; width:215px; background:#ffffff;">
               <option value="cluster" selected>CRC Cluster (14)</option>
               <option value="management">School Management</option>
               <option value="category">School Category</option>
-              <option value="medium">FINAL Medium of Instruction</option>
-              <option value="class_range">Class Range (Low-High)</option>
+              <option value="medium">FINAL Medium (4)</option>
+              <option value="class_range">Class Range (Grades)</option>
             </select>
           </div>
 
           <div style="display:flex; align-items:center; gap:8px;">
-            <label style="font-size:12px; font-weight:800; color:#0f172a;"><i class="fa-solid fa-arrows-left-right"></i> Column Dimension:</label>
-            <select id="selMediumPivotCol" class="form-control" onchange="onMediumPivotConfigChange()" style="height:36px; font-size:12px; font-weight:700; width:240px;">
-              <option value="medium" selected>FINAL Medium of Instruction</option>
+            <label style="font-size:12px; font-weight:800; color:#0f172a;"><i class="fa-solid fa-arrows-left-right" style="color:#0284c7;"></i> Column Dimension:</label>
+            <select id="selMediumPivotCol" class="form-control" onchange="onMediumPivotConfigChange()" style="height:36px; font-size:12px; font-weight:700; width:245px; background:#ffffff;">
+              <option value="medium" selected>FINAL Medium (Guj/Eng/Hin/San)</option>
               <option value="management">School Management</option>
               <option value="category">School Category</option>
-              <option value="medium_1">Medinstr 1 (Primary Code)</option>
-              <option value="medium_2">Medinstr 2 (Secondary Medium)</option>
               <option value="stage">Educational Stages (Pre-Pri to 12)</option>
+              <option value="cluster">CRC Cluster (14)</option>
             </select>
           </div>
 
           <div id="wrapMediumPivotMetric" style="display:flex; align-items:center; gap:8px;">
-            <label style="font-size:12px; font-weight:800; color:#0f172a;"><i class="fa-solid fa-calculator"></i> Value Metric:</label>
-            <select id="selMediumPivotMetric" class="form-control" onchange="onMediumPivotConfigChange()" style="height:36px; font-size:12px; font-weight:700; width:220px;">
+            <label style="font-size:12px; font-weight:800; color:#0f172a;"><i class="fa-solid fa-calculator" style="color:#d97706;"></i> Value Metric:</label>
+            <select id="selMediumPivotMetric" class="form-control" onchange="onMediumPivotConfigChange()" style="height:36px; font-size:12px; font-weight:700; width:220px; background:#ffffff;">
               <option value="both" selected>Schools &amp; Students (Combined)</option>
               <option value="schools">Count of Schools</option>
               <option value="students">Total Enrolled Students</option>
@@ -9432,7 +9424,7 @@ function renderMediumInstructionModuleView() {
           </div>
         </div>
 
-        <div id="mediumPivotTableContainer" style="overflow-x:auto;"></div>
+        <div id="mediumPivotTableContainer" style="overflow-x:auto; border:1px solid #cbd5e1; border-radius:8px;"></div>
       </div>
     </div>
 
@@ -9442,9 +9434,56 @@ function renderMediumInstructionModuleView() {
     </div>
   `;
 
+  updateMediumQuickPills();
   renderMediumKpiCards(filteredMediumSchoolRows);
   renderMediumDirectoryTable(filteredMediumSchoolRows);
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function updateMediumQuickPills() {
+  const bar = document.getElementById("mediumQuickPillsBar");
+  if (!bar) return;
+
+  const allSchools = getMediumInstructionMasterData();
+  const activeMedium = document.getElementById("selMediumFilterFinal")?.value || "ALL";
+  const crcVal = document.getElementById("selMediumFilterCluster")?.value || "ALL";
+  const mgtVal = document.getElementById("selMediumFilterMgt")?.value || "ALL";
+  const catVal = document.getElementById("selMediumFilterCategory")?.value || "ALL";
+  const q = (document.getElementById("searchMediumInput")?.value || "").toLowerCase().trim();
+
+  // Compute counts respecting other active filters so pill badges reflect exact scope
+  const base = allSchools.filter(s => {
+    if (crcVal !== "ALL" && s.cluster !== crcVal) return false;
+    if (mgtVal !== "ALL" && s.management !== mgtVal) return false;
+    if (catVal !== "ALL" && s.category !== catVal) return false;
+    if (q) {
+      const hay = `${s.school_id} ${s.school_name} ${s.cluster} ${s.management} ${s.category} ${s.medium}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const media = ["Gujarati", "English", "Hindi", "Sanskrit"];
+  const pillsHtml = [
+    `<button type="button" onclick="quickFilterMedium('ALL')" class="medium-pill-filter ${activeMedium === "ALL" ? "active" : ""}">
+      <i class="fa-solid fa-layer-group"></i> All FINAL Media (${base.length})
+    </button>`
+  ];
+
+  media.forEach(m => {
+    const cnt = base.filter(s => s.medium === m).length;
+    const stu = base.filter(s => s.medium === m).reduce((a, s) => a + (s.total_students || 0), 0);
+    const st = getMediumBadgeStyle(m);
+    const isAct = activeMedium === m;
+    pillsHtml.push(`
+      <button type="button" onclick="quickFilterMedium('${m}')" class="medium-pill-filter ${isAct ? "active" : ""}" style="${isAct ? `background:${st.bar}; border-color:${st.bar}; color:#fff;` : ""}">
+        <span style="width:8px; height:8px; border-radius:50%; background:${isAct ? "#ffffff" : st.bar}; display:inline-block;"></span>
+        ${m} (${cnt} · ${stu.toLocaleString()} Stu)
+      </button>
+    `);
+  });
+
+  bar.innerHTML = `<span style="font-size:11px; font-weight:800; color:#475569; margin-right:4px;">QUICK MEDIUM FILTER:</span>` + pillsHtml.join("");
 }
 
 function renderMediumKpiCards(records) {
@@ -9456,14 +9495,21 @@ function renderMediumKpiCards(records) {
   const totalStudents = list.reduce((a, s) => a + (s.total_students || 0), 0);
   const totalBoys = list.reduce((a, s) => a + (s.boys || 0), 0);
   const totalGirls = list.reduce((a, s) => a + (s.girls || 0), 0);
+  const girlPct = totalStudents ? ((totalGirls / totalStudents) * 100).toFixed(1) : "0.0";
+  const activeMedium = document.getElementById("selMediumFilterFinal")?.value || "ALL";
 
   const countByMedium = (med) => {
     const sub = list.filter(s => s.medium === med);
+    const stu = sub.reduce((a, s) => a + (s.total_students || 0), 0);
+    const b = sub.reduce((a, s) => a + (s.boys || 0), 0);
+    const g = sub.reduce((a, s) => a + (s.girls || 0), 0);
     return {
       schools: sub.length,
       pctSchools: totalSchools ? ((sub.length / totalSchools) * 100).toFixed(1) : "0.0",
-      students: sub.reduce((a, s) => a + (s.total_students || 0), 0),
-      pctStudents: totalStudents ? ((sub.reduce((a, s) => a + (s.total_students || 0), 0) / totalStudents) * 100).toFixed(1) : "0.0"
+      students: stu,
+      pctStudents: totalStudents ? ((stu / totalStudents) * 100).toFixed(1) : "0.0",
+      boys: b,
+      girls: g
     };
   };
 
@@ -9472,50 +9518,28 @@ function renderMediumKpiCards(records) {
   const hin = countByMedium("Hindi");
   const san = countByMedium("Sanskrit");
 
-  const dualSchools = list.filter(s => s.is_dual_medium).length;
-  const overrideSchools = list.filter(s => s.has_override).length;
-
   const govtSchools = list.filter(s => s.management === "Local Body" || s.management === "Department of Education");
   const govtStudents = govtSchools.reduce((a, s) => a + (s.total_students || 0), 0);
 
-  const pvtSchools = list.filter(s => s.management === "Private Unaided");
-  const pvtStudents = pvtSchools.reduce((a, s) => a + (s.total_students || 0), 0);
-  const pvtEng = pvtSchools.filter(s => s.medium === "English").length;
-  const pvtGuj = pvtSchools.filter(s => s.medium === "Gujarati").length;
-  const pvtHin = pvtSchools.filter(s => s.medium === "Hindi").length;
+  const pvtAidedSchools = list.filter(s => s.management === "Private Unaided" || s.management === "Government Aided");
+  const pvtCount = list.filter(s => s.management === "Private Unaided").length;
+  const aidedCount = list.filter(s => s.management === "Government Aided").length;
+  const pvtAidedStudents = pvtAidedSchools.reduce((a, s) => a + (s.total_students || 0), 0);
 
   const clustersCnt = new Set(list.map(s => s.cluster).filter(Boolean)).size;
 
   container.innerHTML = `
-    <!-- ROW 1: PRIMARY & MEDIUM BREAKDOWN -->
+    <!-- ROW 1: 4 FINAL MEDIUM KPI CARDS (CLICK TO FILTER) -->
     <div class="cts-kpi-grid-4" style="margin-bottom:12px;">
-      
-      <!-- Card 1: Total Schools & Students -->
-      <div class="cts-card" onclick="quickFilterMedium('ALL')" style="border-left:4px solid #1e3a8a; cursor:pointer;" title="Click to show all media">
-        <div class="cts-card-head navy" style="display:flex; justify-content:space-between; align-items:center;">
-          <span>TOTAL SCHOOLS &amp; STUDENTS</span>
-          <i class="fa-solid fa-school"></i>
-        </div>
-        <div class="cts-card-body navy" style="padding:12px 14px;">
-          <div class="card-icon-avatar" style="background:#e0e7ff;"><i class="fa-solid fa-building-columns"></i></div>
-          <div class="card-text-wrap" style="flex:1;">
-            <strong>Across ${clustersCnt} CRC Clusters</strong>
-            <div class="card-count-num" style="color:#1e3a8a; font-size:21px;">${totalSchools} Schools</div>
-            <div style="font-size:10.5px; color:#475569; font-weight:700; margin-top:2px;">
-              ${totalStudents.toLocaleString()} Students (B: ${totalBoys.toLocaleString()} · G: ${totalGirls.toLocaleString()})
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <!-- Card 2: Gujarati Medium -->
-      <div class="cts-card" onclick="quickFilterMedium('Gujarati')" style="border-left:4px solid #16a34a; cursor:pointer;" title="Click to filter Gujarati Medium schools">
+      <!-- Card 1: Gujarati Medium -->
+      <div class="cts-card ${activeMedium === "Gujarati" ? "medium-kpi-active" : ""}" onclick="quickFilterMedium('${activeMedium === "Gujarati" ? "ALL" : "Gujarati"}')" style="border-left:4px solid #16a34a; cursor:pointer;" title="Click to toggle Gujarati Medium filter">
         <div class="cts-card-head" style="background:#16a34a; display:flex; justify-content:space-between; align-items:center;">
-          <span>GUJARATI MEDIUM (03)</span>
-          <i class="fa-solid fa-book-open"></i>
+          <span>03 · GUJARATI MEDIUM</span>
+          <i class="fa-solid fa-language"></i>
         </div>
         <div class="cts-card-body" style="background:#f0fdf4; padding:12px 14px;">
-          <div class="card-icon-avatar" style="background:#dcfce7; color:#16a34a;"><i class="fa-solid fa-language"></i></div>
+          <div class="card-icon-avatar" style="background:#dcfce7; color:#16a34a;"><i class="fa-solid fa-book-open"></i></div>
           <div class="card-text-wrap" style="flex:1;">
             <strong style="color:#15803d;">${guj.pctSchools}% of Filtered Schools</strong>
             <div class="card-count-num" style="color:#15803d; font-size:21px;">${guj.schools} Schools</div>
@@ -9526,10 +9550,10 @@ function renderMediumKpiCards(records) {
         </div>
       </div>
 
-      <!-- Card 3: English Medium -->
-      <div class="cts-card" onclick="quickFilterMedium('English')" style="border-left:4px solid #2563eb; cursor:pointer;" title="Click to filter English Medium schools">
+      <!-- Card 2: English Medium -->
+      <div class="cts-card ${activeMedium === "English" ? "medium-kpi-active" : ""}" onclick="quickFilterMedium('${activeMedium === "English" ? "ALL" : "English"}')" style="border-left:4px solid #2563eb; cursor:pointer;" title="Click to toggle English Medium filter">
         <div class="cts-card-head" style="background:#2563eb; display:flex; justify-content:space-between; align-items:center;">
-          <span>ENGLISH MEDIUM (19)</span>
+          <span>19 · ENGLISH MEDIUM</span>
           <i class="fa-solid fa-globe"></i>
         </div>
         <div class="cts-card-body" style="background:#eff6ff; padding:12px 14px;">
@@ -9544,10 +9568,10 @@ function renderMediumKpiCards(records) {
         </div>
       </div>
 
-      <!-- Card 4: Hindi Medium -->
-      <div class="cts-card" onclick="quickFilterMedium('Hindi')" style="border-left:4px solid #ea580c; cursor:pointer;" title="Click to filter Hindi Medium schools">
+      <!-- Card 3: Hindi Medium -->
+      <div class="cts-card ${activeMedium === "Hindi" ? "medium-kpi-active" : ""}" onclick="quickFilterMedium('${activeMedium === "Hindi" ? "ALL" : "Hindi"}')" style="border-left:4px solid #ea580c; cursor:pointer;" title="Click to toggle Hindi Medium filter">
         <div class="cts-card-head" style="background:#ea580c; display:flex; justify-content:space-between; align-items:center;">
-          <span>HINDI MEDIUM (04)</span>
+          <span>04 · HINDI MEDIUM</span>
           <i class="fa-solid fa-pen-nib"></i>
         </div>
         <div class="cts-card-body" style="background:#fff7ed; padding:12px 14px;">
@@ -9562,22 +9586,17 @@ function renderMediumKpiCards(records) {
         </div>
       </div>
 
-    </div>
-
-    <!-- ROW 2: SANSKRIT, DUAL MEDIUM & MANAGEMENT MIX -->
-    <div class="cts-kpi-grid-4">
-
-      <!-- Card 5: Sanskrit Medium -->
-      <div class="cts-card" onclick="quickFilterMedium('Sanskrit')" style="border-left:4px solid #8b5cf6; cursor:pointer;" title="Click to filter Sanskrit Medium schools">
+      <!-- Card 4: Sanskrit Medium -->
+      <div class="cts-card ${activeMedium === "Sanskrit" ? "medium-kpi-active" : ""}" onclick="quickFilterMedium('${activeMedium === "Sanskrit" ? "ALL" : "Sanskrit"}')" style="border-left:4px solid #8b5cf6; cursor:pointer;" title="Click to toggle Sanskrit Medium filter">
         <div class="cts-card-head purple" style="display:flex; justify-content:space-between; align-items:center;">
-          <span>SANSKRIT MEDIUM (14)</span>
+          <span>14 · SANSKRIT MEDIUM</span>
           <i class="fa-solid fa-scroll"></i>
         </div>
         <div class="cts-card-body purple" style="background:#faf5ff; padding:12px 14px;">
           <div class="card-icon-avatar" style="background:#f3e8ff; color:#8b5cf6;"><i class="fa-solid fa-book-bible"></i></div>
           <div class="card-text-wrap" style="flex:1;">
             <strong style="color:#7e22ce;">${san.pctSchools}% of Filtered Schools</strong>
-            <div class="card-count-num" style="color:#7e22ce; font-size:21px;">${san.schools} School</div>
+            <div class="card-count-num" style="color:#7e22ce; font-size:21px;">${san.schools} ${san.schools === 1 ? "School" : "Schools"}</div>
             <div style="font-size:10.5px; color:#6b21a8; font-weight:700; margin-top:2px;">
               ${san.students.toLocaleString()} Students (${san.pctStudents}%)
             </div>
@@ -9585,19 +9604,42 @@ function renderMediumKpiCards(records) {
         </div>
       </div>
 
-      <!-- Card 6: Dual / Secondary Medium -->
-      <div class="cts-card" style="border-left:4px solid #d97706;">
-        <div class="cts-card-head" style="background:#d97706; display:flex; justify-content:space-between; align-items:center;">
-          <span>DUAL &amp; VERIFIED MEDIUM</span>
-          <i class="fa-solid fa-code-branch"></i>
+    </div>
+
+    <!-- ROW 2: TOTALS, PARITY & MANAGEMENT SUMMARY -->
+    <div class="cts-kpi-grid-4">
+
+      <!-- Card 5: Total Schools -->
+      <div class="cts-card" onclick="quickFilterMedium('ALL')" style="border-left:4px solid #1e3a8a; cursor:pointer;" title="Click to show all FINAL media">
+        <div class="cts-card-head navy" style="display:flex; justify-content:space-between; align-items:center;">
+          <span>TOTAL SCHOOLS (FINAL)</span>
+          <i class="fa-solid fa-school"></i>
         </div>
-        <div class="cts-card-body" style="background:#fffbeb; padding:12px 14px;">
-          <div class="card-icon-avatar" style="background:#fef3c7; color:#d97706;"><i class="fa-solid fa-diagram-project"></i></div>
+        <div class="cts-card-body navy" style="padding:12px 14px;">
+          <div class="card-icon-avatar" style="background:#e0e7ff;"><i class="fa-solid fa-building-columns"></i></div>
           <div class="card-text-wrap" style="flex:1;">
-            <strong style="color:#b45309;">Medinstr 2 Reported</strong>
-            <div class="card-count-num" style="color:#b45309; font-size:21px;">${dualSchools} Dual Schools</div>
-            <div style="font-size:10.5px; color:#92400e; font-weight:700; margin-top:2px;">
-              ${overrideSchools} Final Correction vs M1
+            <strong>Across ${clustersCnt} CRC Clusters</strong>
+            <div class="card-count-num" style="color:#1e3a8a; font-size:21px;">${totalSchools} Schools</div>
+            <div style="font-size:10.5px; color:#475569; font-weight:700; margin-top:2px;">
+              All active schools in selection
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 6: Total Enrolled Students & Gender Parity -->
+      <div class="cts-card" style="border-left:4px solid #0891b2;">
+        <div class="cts-card-head" style="background:#0891b2; display:flex; justify-content:space-between; align-items:center;">
+          <span>TOTAL ENROLMENT</span>
+          <i class="fa-solid fa-users"></i>
+        </div>
+        <div class="cts-card-body" style="background:#ecfeff; padding:12px 14px;">
+          <div class="card-icon-avatar" style="background:#cffafe; color:#0891b2;"><i class="fa-solid fa-user-graduate"></i></div>
+          <div class="card-text-wrap" style="flex:1;">
+            <strong style="color:#0e7490;">Boys: ${totalBoys.toLocaleString()} · Girls: ${totalGirls.toLocaleString()}</strong>
+            <div class="card-count-num" style="color:#0891b2; font-size:21px;">${totalStudents.toLocaleString()}</div>
+            <div style="font-size:10.5px; color:#155e75; font-weight:700; margin-top:2px;">
+              Female Share: ${girlPct}%
             </div>
           </div>
         </div>
@@ -9612,28 +9654,28 @@ function renderMediumKpiCards(records) {
         <div class="cts-card-body green" style="padding:12px 14px;">
           <div class="card-icon-avatar" style="background:#ecfdf5; color:#046c4e;"><i class="fa-solid fa-landmark-flag"></i></div>
           <div class="card-text-wrap" style="flex:1;">
-            <strong>Public Schools Share</strong>
+            <strong>Public Primary Schools</strong>
             <div class="card-count-num" style="color:#046c4e; font-size:21px;">${govtSchools.length} Schools</div>
             <div style="font-size:10.5px; color:#065f46; font-weight:700; margin-top:2px;">
-              ${govtStudents.toLocaleString()} Students (100% Gujarati)
+              ${govtStudents.toLocaleString()} Enrolled Students
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Card 8: Private Unaided Breakdown -->
-      <div class="cts-card" style="border-left:4px solid #0891b2;">
-        <div class="cts-card-head" style="background:#0891b2; display:flex; justify-content:space-between; align-items:center;">
-          <span>PRIVATE UNAIDED MIX</span>
+      <!-- Card 8: Private & Aided Mix -->
+      <div class="cts-card" style="border-left:4px solid #d97706;">
+        <div class="cts-card-head" style="background:#d97706; display:flex; justify-content:space-between; align-items:center;">
+          <span>PRIVATE &amp; AIDED SCHOOLS</span>
           <i class="fa-solid fa-school-flag"></i>
         </div>
-        <div class="cts-card-body" style="background:#ecfeff; padding:12px 14px;">
-          <div class="card-icon-avatar" style="background:#cffafe; color:#0891b2;"><i class="fa-solid fa-layer-group"></i></div>
+        <div class="cts-card-body" style="background:#fffbeb; padding:12px 14px;">
+          <div class="card-icon-avatar" style="background:#fef3c7; color:#d97706;"><i class="fa-solid fa-building-user"></i></div>
           <div class="card-text-wrap" style="flex:1;">
-            <strong style="color:#0e7490;">${pvtStudents.toLocaleString()} Private Students</strong>
-            <div class="card-count-num" style="color:#0891b2; font-size:21px;">${pvtSchools.length} Schools</div>
-            <div style="font-size:10.5px; color:#155e75; font-weight:700; margin-top:2px;">
-              Guj: ${pvtGuj} · Eng: ${pvtEng} · Hin: ${pvtHin}
+            <strong style="color:#b45309;">${pvtCount} Private · ${aidedCount} Aided</strong>
+            <div class="card-count-num" style="color:#b45309; font-size:21px;">${pvtAidedSchools.length} Schools</div>
+            <div style="font-size:10.5px; color:#92400e; font-weight:700; margin-top:2px;">
+              ${pvtAidedStudents.toLocaleString()} Enrolled Students
             </div>
           </div>
         </div>
@@ -9701,7 +9743,6 @@ function filterMediumInstructionRows() {
   const crcVal = document.getElementById("selMediumFilterCluster")?.value || "ALL";
   const mgtVal = document.getElementById("selMediumFilterMgt")?.value || "ALL";
   const catVal = document.getElementById("selMediumFilterCategory")?.value || "ALL";
-  const dualVal = document.getElementById("selMediumFilterDual")?.value || "ALL";
   const q = (document.getElementById("searchMediumInput")?.value || "").toLowerCase().trim();
 
   filteredMediumSchoolRows = allSchools.filter(s => {
@@ -9709,12 +9750,9 @@ function filterMediumInstructionRows() {
     if (crcVal !== "ALL" && s.cluster !== crcVal) return false;
     if (mgtVal !== "ALL" && s.management !== mgtVal) return false;
     if (catVal !== "ALL" && s.category !== catVal) return false;
-    if (dualVal === "DUAL" && !s.is_dual_medium) return false;
-    if (dualVal === "OVERRIDE" && !s.has_override) return false;
-    if (dualVal === "SINGLE" && s.is_dual_medium) return false;
 
     if (q) {
-      const haystack = `${s.school_id} ${s.school_name} ${s.cluster} ${s.management} ${s.category} ${s.medium} ${s.medinstr1_raw} ${s.medinstr2_raw}`.toLowerCase();
+      const haystack = `${s.school_id} ${s.school_name} ${s.cluster} ${s.management} ${s.category} ${s.medium} ${s.final_raw}`.toLowerCase();
       if (!haystack.includes(q)) return false;
     }
     return true;
@@ -9726,6 +9764,7 @@ function filterMediumInstructionRows() {
     badge.innerText = `Showing ${filteredMediumSchoolRows.length} Schools (${stuSum.toLocaleString()} Students)`;
   }
 
+  updateMediumQuickPills();
   renderMediumKpiCards(filteredMediumSchoolRows);
   if (activeMediumSubView === "directory") {
     renderMediumDirectoryTable(filteredMediumSchoolRows);
@@ -9737,7 +9776,7 @@ function filterMediumInstructionRows() {
 }
 
 function resetMediumInstructionFilters() {
-  ["selMediumFilterFinal", "selMediumFilterCluster", "selMediumFilterMgt", "selMediumFilterCategory", "selMediumFilterDual"].forEach(id => {
+  ["selMediumFilterFinal", "selMediumFilterCluster", "selMediumFilterMgt", "selMediumFilterCategory"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = "ALL";
   });
@@ -9759,7 +9798,7 @@ function renderMediumDirectoryTable(records) {
   });
 
   if (sorted.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="16" style="text-align:center; padding:30px; color:#64748b; font-weight:700;">No schools match the selected filters. Click Reset to view all schools.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="15" style="text-align:center; padding:30px; color:#64748b; font-weight:700;">No schools match the selected filters. Click Reset to view all schools.</td></tr>`;
     if (tfoot) tfoot.innerHTML = "";
     return;
   }
@@ -9778,7 +9817,7 @@ function renderMediumDirectoryTable(records) {
       const cStudents = cSchools.reduce((a, x) => a + (x.total_students || 0), 0);
       html += `
         <tr style="background:#f0fdf4; border-top:2px solid #16a34a; border-bottom:1px solid #bbf7d0;">
-          <td colspan="16" style="padding:7px 12px; font-weight:800; font-size:11.5px; color:#034433;">
+          <td colspan="15" style="padding:7px 12px; font-weight:800; font-size:11.5px; color:#034433 !important;">
             <i class="fa-solid fa-layer-group" style="color:#16a34a; margin-right:6px;"></i>
             CRC CLUSTER: <strong style="text-transform:uppercase;">${currentCluster}</strong>
             <span style="margin-left:10px; font-weight:700; color:#475569; font-size:11px;">(${cSchools.length} Schools · ${cStudents.toLocaleString()} Students)</span>
@@ -9795,14 +9834,6 @@ function renderMediumDirectoryTable(records) {
     totGirls += (s.girls || 0);
     totAll += (s.total_students || 0);
 
-    let medNote = `<span style="font-size:10.5px; color:#475569; font-weight:700;">${s.medinstr1_raw}</span>`;
-    if (s.is_dual_medium) {
-      medNote += `<div style="margin-top:2px;"><span style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:4px;">+2nd: ${s.medinstr2_raw}</span></div>`;
-    }
-    if (s.has_override) {
-      medNote += `<div style="margin-top:2px;"><span style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:4px;">Verified Override</span></div>`;
-    }
-
     html += `
       <tr style="border-bottom:1px solid #e2e8f0; background:${idx % 2 === 0 ? "#ffffff" : "#f8fafc"};">
         <td style="text-align:center; font-weight:700; color:#64748b; font-size:11px;">${idx + 1}</td>
@@ -9817,7 +9848,6 @@ function renderMediumDirectoryTable(records) {
         <td style="font-size:11px; color:#475569; font-weight:600;">${s.management}</td>
         <td style="font-size:10.5px; color:#64748b;">${s.category}</td>
         <td style="text-align:center;">${getMediumBadgeHtml(s.medium, true)}</td>
-        <td style="text-align:center;">${medNote}</td>
         <td style="text-align:right; font-size:11.5px; color:#0891b2; font-weight:700;">${(s.pre_primary || 0).toLocaleString()}</td>
         <td style="text-align:right; font-size:11.5px;">${(s.primary_1_5 || 0).toLocaleString()}</td>
         <td style="text-align:right; font-size:11.5px;">${(s.upper_primary_6_8 || 0).toLocaleString()}</td>
@@ -9838,17 +9868,17 @@ function renderMediumDirectoryTable(records) {
 
   if (tfoot) {
     tfoot.innerHTML = `
-      <tr style="background:#034433 !important; color:#ffffff !important; font-weight:900; font-size:12px; position:sticky; bottom:0; z-index:3;">
-        <td colspan="2" style="color:#ffffff !important; padding:9px 10px;">GRAND TOTAL</td>
-        <td colspan="6" style="color:#fde047 !important; padding:9px 10px;">${sorted.length} Schools Filtered</td>
-        <td style="text-align:right; color:#ffffff !important;">${totPre.toLocaleString()}</td>
-        <td style="text-align:right; color:#ffffff !important;">${totP15.toLocaleString()}</td>
-        <td style="text-align:right; color:#ffffff !important;">${totU68.toLocaleString()}</td>
-        <td style="text-align:right; color:#ffffff !important;">${totS912.toLocaleString()}</td>
-        <td style="text-align:right; color:#86efac !important;">${totBoys.toLocaleString()}</td>
-        <td style="text-align:right; color:#fbcfe8 !important;">${totGirls.toLocaleString()}</td>
-        <td style="text-align:right; background:#f97316 !important; color:#ffffff !important; font-size:13.5px;">${totAll.toLocaleString()}</td>
-        <td style="text-align:center; color:#ffffff !important;">-</td>
+      <tr style="background:#034433 !important; color:#ffffff !important; font-weight:900; font-size:12px; position:sticky; bottom:0; z-index:4;">
+        <td colspan="2" style="background:#034433 !important; color:#ffffff !important; padding:10px;">GRAND TOTAL</td>
+        <td colspan="5" style="background:#034433 !important; color:#fde047 !important; padding:10px;">${sorted.length} Schools Filtered</td>
+        <td style="text-align:right; background:#034433 !important; color:#ffffff !important;">${totPre.toLocaleString()}</td>
+        <td style="text-align:right; background:#034433 !important; color:#ffffff !important;">${totP15.toLocaleString()}</td>
+        <td style="text-align:right; background:#034433 !important; color:#ffffff !important;">${totU68.toLocaleString()}</td>
+        <td style="text-align:right; background:#034433 !important; color:#ffffff !important;">${totS912.toLocaleString()}</td>
+        <td style="text-align:right; background:#034433 !important; color:#86efac !important;">${totBoys.toLocaleString()}</td>
+        <td style="text-align:right; background:#034433 !important; color:#fbcfe8 !important;">${totGirls.toLocaleString()}</td>
+        <td style="text-align:right; background:#f97316 !important; color:#ffffff !important; font-size:13.5px; font-weight:900;">${totAll.toLocaleString()}</td>
+        <td style="text-align:center; background:#034433 !important; color:#ffffff !important;">-</td>
       </tr>
     `;
   }
@@ -9896,9 +9926,9 @@ function openMediumSchoolModal(schoolId) {
     <div style="background:linear-gradient(135deg, #0b2545 0%, #046c4e 100%); color:#fff; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; border-top-left-radius:12px; border-top-right-radius:12px;">
       <div>
         <div style="font-size:10.5px; font-weight:800; color:#fde047; text-transform:uppercase; letter-spacing:0.6px;">
-          UDISE+ School Medium &amp; Enrolment Profile
+          UDISE+ School FINAL Medium &amp; Enrolment Profile
         </div>
-        <div style="font-size:17px; font-weight:900; margin-top:2px;">${s.school_name}</div>
+        <div style="font-size:17px; font-weight:900; margin-top:2px; color:#ffffff;">${s.school_name}</div>
       </div>
       <button onclick="document.getElementById('mediumSchoolDetailModal').style.display='none'" style="background:rgba(255,255,255,0.18); border:none; color:#fff; width:32px; height:32px; border-radius:50%; font-size:16px; cursor:pointer;">&times;</button>
     </div>
@@ -9913,31 +9943,30 @@ function openMediumSchoolModal(schoolId) {
           <div><strong>Category:</strong> ${s.category} (${s.class_range})</div>
         </div>
         <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px;">
-          <div style="font-size:11px; font-weight:800; color:#15803d; text-transform:uppercase; margin-bottom:6px;">Medium Verification</div>
-          <div style="margin-bottom:4px;"><strong>FINAL Medium:</strong> ${getMediumBadgeHtml(s.medium, true)}</div>
-          <div><strong>Medinstr 1:</strong> ${s.medinstr1_raw || "-"}</div>
-          <div><strong>Medinstr 2:</strong> ${s.medinstr2_raw || "None"}</div>
-          <div><strong>Total Enrolment:</strong> <strong>${s.total_students.toLocaleString()}</strong> (Boys: ${s.boys.toLocaleString()} | Girls: ${s.girls.toLocaleString()})</div>
+          <div style="font-size:11px; font-weight:800; color:#15803d; text-transform:uppercase; margin-bottom:6px;">Medium &amp; Enrolment Summary</div>
+          <div style="margin-bottom:6px;"><strong>FINAL Medium:</strong> ${getMediumBadgeHtml(s.medium, true)}</div>
+          <div><strong>Boys:</strong> ${s.boys.toLocaleString()} · <strong>Girls:</strong> ${s.girls.toLocaleString()}</div>
+          <div style="margin-top:4px;"><strong>Total Enrolment:</strong> <strong style="color:#034433; font-size:14px;">${s.total_students.toLocaleString()} Students</strong></div>
         </div>
       </div>
 
       <div style="max-height:360px; overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px;">
-        <table class="custom-table" style="width:100%; border-collapse:collapse; font-size:12px;">
+        <table class="custom-table" id="tblMediumModalGrades" style="width:100%; border-collapse:collapse; font-size:12px;">
           <thead>
-            <tr style="background:#0f172a; color:#fff; position:sticky; top:0;">
-              <th style="padding:8px 10px; text-align:left;">Standard / Class</th>
-              <th style="padding:8px 10px; text-align:right;">Boys</th>
-              <th style="padding:8px 10px; text-align:right;">Girls</th>
-              <th style="padding:8px 10px; text-align:right;">Total Enrolled</th>
+            <tr>
+              <th style="padding:9px 10px; text-align:left; background:#034433 !important; color:#ffffff !important;">Standard / Class</th>
+              <th style="padding:9px 10px; text-align:right; background:#034433 !important; color:#ffffff !important;">Boys</th>
+              <th style="padding:9px 10px; text-align:right; background:#034433 !important; color:#ffffff !important;">Girls</th>
+              <th style="padding:9px 10px; text-align:right; background:#034433 !important; color:#ffffff !important;">Total Enrolled</th>
             </tr>
           </thead>
           <tbody>${classRowsHtml}</tbody>
           <tfoot>
-            <tr style="background:#034433; color:#fff; font-weight:900;">
-              <td style="padding:8px 10px;">GRAND TOTAL</td>
-              <td style="padding:8px 10px; text-align:right;">${s.boys.toLocaleString()}</td>
-              <td style="padding:8px 10px; text-align:right;">${s.girls.toLocaleString()}</td>
-              <td style="padding:8px 10px; text-align:right; background:#f97316;">${s.total_students.toLocaleString()}</td>
+            <tr style="background:#034433 !important; color:#ffffff !important; font-weight:900;">
+              <td style="padding:9px 10px; background:#034433 !important; color:#ffffff !important;">GRAND TOTAL</td>
+              <td style="padding:9px 10px; text-align:right; background:#034433 !important; color:#86efac !important;">${s.boys.toLocaleString()}</td>
+              <td style="padding:9px 10px; text-align:right; background:#034433 !important; color:#fbcfe8 !important;">${s.girls.toLocaleString()}</td>
+              <td style="padding:9px 10px; text-align:right; background:#f97316 !important; color:#ffffff !important;">${s.total_students.toLocaleString()}</td>
             </tr>
           </tfoot>
         </table>
@@ -10132,11 +10161,18 @@ function renderMediumPivot(records) {
   if (!container) return;
 
   const list = records || [];
+  if (list.length === 0) {
+    container.innerHTML = `<div style="padding:28px; text-align:center; color:#64748b; font-weight:700;">No records match active filters. Reset filters to view Pivot Matrix.</div>`;
+    return;
+  }
+
   const rowKey = mediumPivotRowDim;
   const colKey = mediumPivotColDim;
   const metric = mediumPivotMetric;
 
   const rowVals = Array.from(new Set(list.map(r => r[rowKey] || "Unknown"))).sort();
+  const totalBlockStudents = list.reduce((a, s) => a + (s.total_students || 0), 0) || 1;
+  const totalBlockSchools = list.length || 1;
 
   // Special mode when Column Dimension = Educational Stages
   if (colKey === "stage") {
@@ -10157,6 +10193,7 @@ function renderMediumPivot(records) {
       const rStudents = sub.reduce((a, s) => a + (s.total_students || 0), 0);
       grandSchools += rSchools;
       grandStudents += rStudents;
+      const pct = ((rStudents / totalBlockStudents) * 100).toFixed(1);
 
       const cellsHtml = stageCols.map(([, k]) => {
         const val = sub.reduce((a, s) => a + (s[k] || 0), 0);
@@ -10170,27 +10207,33 @@ function renderMediumPivot(records) {
           <td style="padding:8px; text-align:center; font-weight:800; color:#475569;">${rSchools}</td>
           ${cellsHtml}
           <td style="padding:8px; text-align:right; font-weight:900; background:#f1f5f9; color:#034433;">${rStudents.toLocaleString()}</td>
+          <td style="padding:8px; min-width:110px;">
+            <div style="font-size:10.5px; font-weight:800; color:#034433;">${pct}%</div>
+            <div class="pivot-prog-wrap"><div class="pivot-prog-bar" style="width:${Math.min(100, parseFloat(pct))}%;"></div></div>
+          </td>
         </tr>
       `;
     }).join("");
 
     container.innerHTML = `
-      <table class="custom-table" id="tblMediumPivotMatrix" style="width:100%; border-collapse:collapse; font-size:12px;">
+      <table class="custom-table pivot-table-animated" id="tblMediumPivotMatrix" style="width:100%; border-collapse:collapse; font-size:12px;">
         <thead>
-          <tr style="background:#0f172a; color:#fff;">
-            <th style="padding:10px; text-transform:uppercase;">${rowKey.replace(/_/g, " ")} / STAGE</th>
-            <th style="padding:10px; text-align:center;">SCHOOLS</th>
-            ${stageCols.map(([lbl]) => `<th style="padding:10px; text-align:right;">${lbl}</th>`).join("")}
-            <th style="padding:10px; text-align:right; background:#1e293b; color:#38bdf8;">TOTAL STUDENTS</th>
+          <tr>
+            <th style="padding:10px; text-transform:uppercase; background:#034433 !important; color:#ffffff !important;">${rowKey.replace(/_/g, " ")} / STAGE</th>
+            <th style="padding:10px; text-align:center; background:#034433 !important; color:#ffffff !important;">SCHOOLS</th>
+            ${stageCols.map(([lbl]) => `<th style="padding:10px; text-align:right; background:#034433 !important; color:#ffffff !important;">${lbl}</th>`).join("")}
+            <th style="padding:10px; text-align:right; background:#0b2545 !important; color:#ffffff !important;">TOTAL STUDENTS</th>
+            <th style="padding:10px; text-align:left; background:#034433 !important; color:#ffffff !important;">SHARE %</th>
           </tr>
         </thead>
         <tbody>${bodyRowsHtml}</tbody>
         <tfoot>
-          <tr style="background:#0f172a; color:#ffffff; font-weight:900;">
-            <td style="padding:10px;">GRAND TOTAL</td>
-            <td style="padding:10px; text-align:center; color:#fde047;">${grandSchools.toLocaleString()}</td>
-            ${stageCols.map(([, k]) => `<td style="padding:10px; text-align:right; color:#fde047;">${colTotals[k].toLocaleString()}</td>`).join("")}
-            <td style="padding:10px; text-align:right; background:#ea580c; color:#ffffff;">${grandStudents.toLocaleString()}</td>
+          <tr style="background:#034433 !important; color:#ffffff !important; font-weight:900;">
+            <td style="padding:10px; background:#034433 !important; color:#ffffff !important;">GRAND TOTAL</td>
+            <td style="padding:10px; text-align:center; background:#034433 !important; color:#fde047 !important;">${grandSchools.toLocaleString()}</td>
+            ${stageCols.map(([, k]) => `<td style="padding:10px; text-align:right; background:#034433 !important; color:#fde047 !important;">${colTotals[k].toLocaleString()}</td>`).join("")}
+            <td style="padding:10px; text-align:right; background:#f97316 !important; color:#ffffff !important; font-weight:900;">${grandStudents.toLocaleString()}</td>
+            <td style="padding:10px; text-align:left; background:#034433 !important; color:#ffffff !important;">100.0%</td>
           </tr>
         </tfoot>
       </table>
@@ -10198,7 +10241,15 @@ function renderMediumPivot(records) {
     return;
   }
 
-  const colVals = Array.from(new Set(list.map(r => r[colKey] || "None"))).sort();
+  const colVals = Array.from(new Set(list.map(r => r[colKey] || "Unknown"))).sort((a, b) => {
+    const order = ["Gujarati", "English", "Hindi", "Sanskrit"];
+    const iA = order.indexOf(a), iB = order.indexOf(b);
+    if (iA !== -1 && iB !== -1) return iA - iB;
+    if (iA !== -1) return -1;
+    if (iB !== -1) return 1;
+    return a.localeCompare(b);
+  });
+
   const matrix = {};
   const rowTotals = {};
   const colTotals = {};
@@ -10213,7 +10264,7 @@ function renderMediumPivot(records) {
 
   list.forEach(r => {
     const rv = r[rowKey] || "Unknown";
-    const cv = r[colKey] || "None";
+    const cv = r[colKey] || "Unknown";
     const cell = matrix[rv]?.[cv];
     if (!cell) return;
     const stu = r.total_students || 0;
@@ -10225,49 +10276,83 @@ function renderMediumPivot(records) {
     grand.schools += 1; grand.students += stu; grand.boys += b; grand.girls += g;
   });
 
-  const formatCell = (obj, isTotal) => {
-    if (!obj || obj.schools === 0) return `<span style="color:#94a3b8;">-</span>`;
+  const formatCell = (obj, mode) => {
+    if (!obj || obj.schools === 0) {
+      return mode === "footer"
+        ? `<span style="color:#cbd5e1 !important;">-</span>`
+        : `<span style="color:#94a3b8;">-</span>`;
+    }
     if (metric === "schools") return obj.schools.toLocaleString();
     if (metric === "students") return obj.students.toLocaleString();
-    if (metric === "boys_girls") return `<span style="font-size:11px;">B: ${obj.boys.toLocaleString()} | G: ${obj.girls.toLocaleString()}</span>`;
-    return isTotal
-      ? `<div>${obj.schools.toLocaleString()} Sch</div><div style="font-size:10px; opacity:0.85;">${obj.students.toLocaleString()} Stu</div>`
-      : `<div style="font-weight:900;">${obj.schools.toLocaleString()}</div><div style="font-size:10px; color:#64748b; font-weight:700;">(${obj.students.toLocaleString()} Stu)</div>`;
+    if (metric === "boys_girls") {
+      return `<span style="font-size:11px; ${mode === "footer" ? "color:#ffffff !important;" : ""}">B: ${obj.boys.toLocaleString()} | G: ${obj.girls.toLocaleString()}</span>`;
+    }
+    if (mode === "footer") {
+      return `<div style="color:#ffffff !important; font-weight:900;">${obj.schools.toLocaleString()} Sch</div><div style="font-size:10px; color:#fde047 !important; font-weight:800;">${obj.students.toLocaleString()} Stu</div>`;
+    }
+    if (mode === "rowTotal") {
+      return `<div style="color:#034433; font-weight:900;">${obj.schools.toLocaleString()} Sch</div><div style="font-size:10px; color:#046c4e; font-weight:800;">${obj.students.toLocaleString()} Stu</div>`;
+    }
+    return `<div style="font-weight:900; color:#0369a1;">${obj.schools.toLocaleString()}</div><div style="font-size:10px; color:#64748b; font-weight:700;">(${obj.students.toLocaleString()} Stu)</div>`;
   };
 
   container.innerHTML = `
-    <table class="custom-table" id="tblMediumPivotMatrix" style="width:100%; border-collapse:collapse; font-size:12px;">
+    <table class="custom-table pivot-table-animated" id="tblMediumPivotMatrix" style="width:100%; border-collapse:collapse; font-size:12px;">
       <thead>
-        <tr style="background:#0f172a; color:#fff;">
-          <th style="padding:10px; text-transform:uppercase;">${rowKey.replace(/_/g, " ")} / ${colKey.replace(/_/g, " ")}</th>
-          ${colVals.map(c => `<th style="padding:10px; text-align:center;">${c}</th>`).join("")}
-          <th style="padding:10px; text-align:center; background:#1e293b; color:#38bdf8;">ROW TOTAL</th>
+        <tr>
+          <th style="padding:10px; text-transform:uppercase; background:#034433 !important; color:#ffffff !important;">${rowKey.replace(/_/g, " ")} / ${colKey.replace(/_/g, " ")}</th>
+          ${colVals.map(c => `<th style="padding:10px; text-align:center; background:#034433 !important; color:#ffffff !important;">${c}</th>`).join("")}
+          <th style="padding:10px; text-align:center; background:#0b2545 !important; color:#ffffff !important;">ROW TOTAL</th>
+          <th style="padding:10px; text-align:left; background:#034433 !important; color:#ffffff !important;">SHARE %</th>
         </tr>
       </thead>
       <tbody>
-        ${rowVals.map((rv, idx) => `
-          <tr style="border-bottom:1px solid #e2e8f0; background:${idx % 2 === 0 ? "#ffffff" : "#f8fafc"};">
-            <td style="padding:8px 10px; font-weight:800; color:#0f172a;">${rv}</td>
-            ${colVals.map(cv => `
-              <td style="padding:7px 8px; text-align:center; font-weight:700; color:${matrix[rv][cv].schools > 0 ? "#0369a1" : "#94a3b8"};">
-                ${formatCell(matrix[rv][cv], false)}
+        ${rowVals.map((rv, idx) => {
+          const shareVal = metric === "schools"
+            ? ((rowTotals[rv].schools / totalBlockSchools) * 100)
+            : ((rowTotals[rv].students / totalBlockStudents) * 100);
+          const pct = shareVal.toFixed(1);
+          return `
+            <tr style="border-bottom:1px solid #e2e8f0; background:${idx % 2 === 0 ? "#ffffff" : "#f8fafc"};">
+              <td style="padding:8px 10px; font-weight:800; color:#0f172a;">${rv}</td>
+              ${colVals.map(cv => `
+                <td style="padding:7px 8px; text-align:center; font-weight:700; color:${matrix[rv][cv].schools > 0 ? "#0369a1" : "#94a3b8"};">
+                  ${formatCell(matrix[rv][cv], "body")}
+                </td>
+              `).join("")}
+              <td style="padding:7px 8px; text-align:center; font-weight:900; background:#f1f5f9; color:#034433;">
+                ${formatCell(rowTotals[rv], "rowTotal")}
               </td>
-            `).join("")}
-            <td style="padding:7px 8px; text-align:center; font-weight:900; background:#f1f5f9; color:#0f172a;">
-              ${formatCell(rowTotals[rv], true)}
-            </td>
-          </tr>
-        `).join("")}
+              <td style="padding:7px 10px; min-width:110px;">
+                <div style="font-size:10.5px; font-weight:800; color:#034433;">${pct}%</div>
+                <div class="pivot-prog-wrap"><div class="pivot-prog-bar" style="width:${Math.min(100, shareVal)}%;"></div></div>
+              </td>
+            </tr>
+          `;
+        }).join("")}
       </tbody>
       <tfoot>
-        <tr style="background:#0f172a; color:#ffffff; font-weight:900;">
-          <td style="padding:10px;">GRAND TOTAL</td>
-          ${colVals.map(cv => `<td style="padding:10px; text-align:center; color:#fde047;">${formatCell(colTotals[cv], true)}</td>`).join("")}
-          <td style="padding:10px; text-align:center; background:#ea580c; color:#ffffff;">${formatCell(grand, true)}</td>
+        <tr style="background:#034433 !important; color:#ffffff !important; font-weight:900;">
+          <td style="padding:10px; background:#034433 !important; color:#ffffff !important;">GRAND TOTAL</td>
+          ${colVals.map(cv => `<td style="padding:10px; text-align:center; background:#034433 !important; color:#ffffff !important;">${formatCell(colTotals[cv], "footer")}</td>`).join("")}
+          <td style="padding:10px; text-align:center; background:#f97316 !important; color:#ffffff !important;">${formatCell(grand, "footer")}</td>
+          <td style="padding:10px; text-align:left; background:#034433 !important; color:#fde047 !important;">100.0%</td>
         </tr>
       </tfoot>
     </table>
   `;
+}
+
+function autoFitWorksheetCols(ws, dataRows) {
+  if (!ws || !dataRows || dataRows.length === 0) return;
+  const colWidths = [];
+  dataRows.forEach(row => {
+    row.forEach((cell, cIdx) => {
+      const len = String(cell === null || cell === undefined ? "" : cell).length;
+      colWidths[cIdx] = Math.max(colWidths[cIdx] || 8, Math.min(44, len + 3));
+    });
+  });
+  ws["!cols"] = colWidths.map(wch => ({ wch }));
 }
 
 function buildMediumExportMatrix(records) {
@@ -10280,7 +10365,7 @@ function buildMediumExportMatrix(records) {
 
   const headers = [
     "Sr. No.", "DISE Code", "School Name", "CRC Cluster", "Management", "Category",
-    "Class Range", "FINAL Medium", "Medinstr 1", "Medinstr 2",
+    "Class Range", "FINAL Medium",
     "Jr. KG", "Sr. KG", "Balvatika",
     "Std 1", "Std 2", "Std 3", "Std 4", "Std 5", "Std 6",
     "Std 7", "Std 8", "Std 9", "Std 10", "Std 11", "Std 12",
@@ -10296,7 +10381,7 @@ function buildMediumExportMatrix(records) {
     sumKeys.forEach(k => { sums[k] += (Number(s[k]) || 0); });
     dataRows.push([
       idx + 1, s.school_id, s.school_name, s.cluster, s.management, s.category,
-      s.class_range, s.final_raw || s.medium, s.medinstr1_raw || "", s.medinstr2_raw || "",
+      s.class_range, s.final_raw || s.medium,
       s.jr_kg || 0, s.sr_kg || 0, s.balvatika || 0,
       s.class_1 || 0, s.class_2 || 0, s.class_3 || 0, s.class_4 || 0, s.class_5 || 0, s.class_6 || 0,
       s.class_7 || 0, s.class_8 || 0, s.class_9 || 0, s.class_10 || 0, s.class_11 || 0, s.class_12 || 0,
@@ -10305,7 +10390,7 @@ function buildMediumExportMatrix(records) {
   });
 
   dataRows.push([
-    "", "TOTAL / GRAND TOTAL", `${sorted.length} Schools`, "", "", "", "", "", "", "",
+    "", "GRAND TOTAL", `${sorted.length} Schools`, "", "", "", "", "ALL FINAL MEDIA",
     ...sumKeys.map(k => sums[k])
   ]);
 
@@ -10328,7 +10413,7 @@ function exportMediumInstructionCSV() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.setAttribute("href", url);
-  link.setAttribute("download", `KADI_Medium_of_Instruction_Report_${new Date().toISOString().slice(0, 10)}.csv`);
+  link.setAttribute("download", `KADI_FINAL_Medium_Report_${new Date().toISOString().slice(0, 10)}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -10346,16 +10431,20 @@ function exportMediumInstructionExcel() {
   const { sorted, dataRows } = buildMediumExportMatrix(rows);
 
   const wb = XLSX.utils.book_new();
+
+  // Sheet 1: School-wise complete report sorted by CRC Cluster + All Standards + Grand Total
   const wsSchools = XLSX.utils.aoa_to_sheet(dataRows);
+  autoFitWorksheetCols(wsSchools, dataRows);
   XLSX.utils.book_append_sheet(wb, wsSchools, "School Medium Details");
 
-  // Sheet 2: Medium-wise Summary with Stage Totals
-  const media = ["Gujarati", "English", "Hindi", "Sanskrit"].filter(m => sorted.some(s => s.medium === m));
+  // Sheet 2: FINAL Medium Summary with Stage Totals
+  const mediaOrder = ["Gujarati", "English", "Hindi", "Sanskrit"].filter(m => sorted.some(s => s.medium === m));
   const summaryRows = [[
-    "Medium of Instruction", "Schools", "Pre-Primary", "Std 1-5", "Std 6-8", "Std 9-12", "Boys", "Girls", "Total Students"
+    "FINAL Medium", "Schools", "Pre-Primary", "Std 1-5", "Std 6-8", "Std 9-12", "Boys", "Girls", "Total Students", "Student Share %"
   ]];
+  const totStuAll = sorted.reduce((a, s) => a + (s.total_students || 0), 0) || 1;
   let gSch = 0, gPre = 0, g15 = 0, g68 = 0, g912 = 0, gB = 0, gG = 0, gT = 0;
-  media.forEach(med => {
+  mediaOrder.forEach(med => {
     const sub = sorted.filter(s => s.medium === med);
     const sch = sub.length;
     const pre = sub.reduce((a, s) => a + (s.pre_primary || 0), 0);
@@ -10365,14 +10454,59 @@ function exportMediumInstructionExcel() {
     const b = sub.reduce((a, s) => a + (s.boys || 0), 0);
     const g = sub.reduce((a, s) => a + (s.girls || 0), 0);
     const t = sub.reduce((a, s) => a + (s.total_students || 0), 0);
+    const share = `${((t / totStuAll) * 100).toFixed(1)}%`;
     gSch += sch; gPre += pre; g15 += p15; g68 += u68; g912 += s912; gB += b; gG += g; gT += t;
-    summaryRows.push([med, sch, pre, p15, u68, s912, b, g, t]);
+    summaryRows.push([getMediumBadgeStyle(med).code, sch, pre, p15, u68, s912, b, g, t, share]);
   });
-  summaryRows.push(["GRAND TOTAL", gSch, gPre, g15, g68, g912, gB, gG, gT]);
+  summaryRows.push(["GRAND TOTAL", gSch, gPre, g15, g68, g912, gB, gG, gT, "100.0%"]);
   const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-  XLSX.utils.book_append_sheet(wb, wsSummary, "Medium Summary");
+  autoFitWorksheetCols(wsSummary, summaryRows);
+  XLSX.utils.book_append_sheet(wb, wsSummary, "FINAL Medium Summary");
 
-  XLSX.writeFile(wb, `KADI_Medium_of_Instruction_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  // Sheet 3: CRC Cluster x FINAL Medium Cross-Tab Report
+  const clustersList = [...new Set(sorted.map(s => s.cluster))].sort();
+  const crcHeaders = ["CRC Cluster"];
+  mediaOrder.forEach(m => {
+    crcHeaders.push(`${m} (Schools)`, `${m} (Students)`);
+  });
+  crcHeaders.push("Total Schools", "Total Students");
+  const crcRows = [crcHeaders];
+
+  const crcGrand = { schools: {}, students: {}, totSch: 0, totStu: 0 };
+  mediaOrder.forEach(m => { crcGrand.schools[m] = 0; crcGrand.students[m] = 0; });
+
+  clustersList.forEach(cl => {
+    const subCrc = sorted.filter(s => s.cluster === cl);
+    const r = [cl];
+    let rSch = 0, rStu = 0;
+    mediaOrder.forEach(m => {
+      const mList = subCrc.filter(s => s.medium === m);
+      const cnt = mList.length;
+      const stu = mList.reduce((a, s) => a + (s.total_students || 0), 0);
+      r.push(cnt, stu);
+      crcGrand.schools[m] += cnt;
+      crcGrand.students[m] += stu;
+      rSch += cnt;
+      rStu += stu;
+    });
+    r.push(rSch, rStu);
+    crcGrand.totSch += rSch;
+    crcGrand.totStu += rStu;
+    crcRows.push(r);
+  });
+
+  const crcTotalRow = ["GRAND TOTAL"];
+  mediaOrder.forEach(m => {
+    crcTotalRow.push(crcGrand.schools[m], crcGrand.students[m]);
+  });
+  crcTotalRow.push(crcGrand.totSch, crcGrand.totStu);
+  crcRows.push(crcTotalRow);
+
+  const wsCrc = XLSX.utils.aoa_to_sheet(crcRows);
+  autoFitWorksheetCols(wsCrc, crcRows);
+  XLSX.utils.book_append_sheet(wb, wsCrc, "CRC Cluster x FINAL Medium");
+
+  XLSX.writeFile(wb, `KADI_FINAL_Medium_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
 function exportMediumPivotCSV() {
@@ -10387,7 +10521,7 @@ function exportMediumPivotCSV() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.setAttribute("href", url);
-  link.setAttribute("download", `KADI_Medium_Pivot_${mediumPivotRowDim}_vs_${mediumPivotColDim}_${new Date().toISOString().slice(0, 10)}.csv`);
+  link.setAttribute("download", `KADI_FINAL_Medium_Pivot_${mediumPivotRowDim}_vs_${mediumPivotColDim}_${new Date().toISOString().slice(0, 10)}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -10400,8 +10534,14 @@ function exportMediumPivotExcel() {
     exportMediumPivotCSV();
     return;
   }
-  const wb = XLSX.utils.table_to_book(table, { sheet: "Medium Pivot" });
-  XLSX.writeFile(wb, `KADI_Medium_Pivot_${mediumPivotRowDim}_vs_${mediumPivotColDim}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  const aoa = Array.from(table.querySelectorAll("tr")).map(r =>
+    Array.from(r.querySelectorAll("th, td")).map(td => td.innerText.replace(/\n/g, " ").trim())
+  );
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  autoFitWorksheetCols(ws, aoa);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Medium Pivot");
+  XLSX.writeFile(wb, `KADI_FINAL_Medium_Pivot_${mediumPivotRowDim}_vs_${mediumPivotColDim}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
 function renderGsosDataTables() {

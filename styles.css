@@ -510,9 +510,10 @@ body {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
-.custom-table th[style*="#fff"],
-.custom-table th[style*="#ffffff"],
-.custom-table th[style*="white"] {
+.custom-table th[style*="background:#fff"],
+.custom-table th[style*="background: #fff"],
+.custom-table th[style*="background:white"],
+.custom-table th[style*="background: white"] {
   color: #0f172a !important;
   text-shadow: none !important;
 }
@@ -634,12 +635,36 @@ th, .custom-table th, table th, tr th {
   z-index: 10 !important;
 }
 
-.custom-table td {
+.custom-table tbody td {
   padding: 8px 12px !important;
   font-size: 11px !important;
   color: #0f172a !important;
   vertical-align: middle !important;
   border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.custom-table tfoot tr,
+.custom-table tfoot td,
+table tfoot tr,
+table tfoot td {
+  background-color: #034433 !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  font-size: 12px !important;
+  padding: 10px 12px !important;
+  border-top: 2px solid #f97316 !important;
+  border-bottom: none !important;
+  vertical-align: middle !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.custom-table tfoot td div,
+.custom-table tfoot td span,
+.custom-table tfoot td strong,
+table tfoot td div,
+table tfoot td span,
+table tfoot td strong {
+  color: inherit !important;
 }
 
 .custom-table tbody tr:nth-child(even) {
@@ -761,6 +786,78 @@ th, .custom-table th, table th, tr th, #theadCrcSummary th, #tableCrcSummary th 
   border-radius: 9999px;
   background: linear-gradient(90deg, #10b981 0%, #059669 100%);
   transition: width 0.6s ease;
+}
+
+/* Medium of Instruction Polished UI Classes */
+.medium-kpi-active {
+  box-shadow: 0 0 0 3px #f97316, 0 8px 20px rgba(249, 115, 22, 0.2) !important;
+  transform: translateY(-2px);
+}
+
+.medium-pill-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.medium-pill-filter:hover {
+  border-color: #046c4e;
+  color: #046c4e;
+  background: #f0fdf4;
+}
+
+.medium-pill-filter.active {
+  background: #046c4e;
+  border-color: #034433;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(4, 108, 78, 0.28);
+}
+
+#tblMediumDirectory thead th,
+#tblMediumPivotMatrix thead th,
+#tblMediumModalGrades thead th {
+  background: #034433 !important;
+  color: #ffffff !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  padding: 11px 12px !important;
+  border-bottom: 3px solid #f97316 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+}
+
+#tblMediumDirectory tfoot tr,
+#tblMediumDirectory tfoot td,
+#tblMediumPivotMatrix tfoot tr,
+#tblMediumPivotMatrix tfoot td,
+#tblMediumModalGrades tfoot tr,
+#tblMediumModalGrades tfoot td {
+  background: #034433 !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  padding: 10px 12px !important;
+  border-top: 2px solid #f97316 !important;
+}
+
+#tblMediumDirectory tfoot td div,
+#tblMediumDirectory tfoot td span,
+#tblMediumDirectory tfoot td strong,
+#tblMediumPivotMatrix tfoot td div,
+#tblMediumPivotMatrix tfoot td span,
+#tblMediumPivotMatrix tfoot td strong,
+#tblMediumModalGrades tfoot td div,
+#tblMediumModalGrades tfoot td span,
+#tblMediumModalGrades tfoot td strong {
+  color: #ffffff !important;
 }
 
 
