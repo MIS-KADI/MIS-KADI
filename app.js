@@ -851,6 +851,21 @@ function openModuleTab(tabName) {
       return;
     }
 
+    if (tabName === "UDISE 2025-26") {
+      renderUdiseYearModuleView("2025-26");
+      return;
+    }
+
+    if (tabName === "UDISE 2024-25") {
+      renderUdiseYearModuleView("2024-25");
+      return;
+    }
+
+    if (tabName === "Panchayat Advancement Index 3.0") {
+      renderPai3ModuleView();
+      return;
+    }
+
     if (tabName === "UDISE+ Teacher Profile" || tabName === "Teacher Profile") {
       renderUdiseTeacherProfileView();
       return;
@@ -11311,6 +11326,18 @@ function exportActiveTabCSV() {
     exportMediumInstructionCSV();
     return;
   }
+  if (activeTabName === "UDISE 2025-26") {
+    exportUdiseYearCSV("2025-26");
+    return;
+  }
+  if (activeTabName === "UDISE 2024-25") {
+    exportUdiseYearCSV("2024-25");
+    return;
+  }
+  if (activeTabName === "Panchayat Advancement Index 3.0") {
+    exportPai3CSV();
+    return;
+  }
 
   let csv = "data:text/csv;charset=utf-8,\uFEFF";
   if (!activeTabRows || activeTabRows.length === 0 || activeTabName === "Home Dashboard") activeTabRows = allSchoolRows;
@@ -16563,4 +16590,1898 @@ if (typeof window !== 'undefined') {
   document.addEventListener('DOMContentLoaded', () => {
     updateBotClock();
   });
+}
+
+
+// =========================================================================
+// UDISE+ MULTI-YEAR (2025-26 & 2024-25) & PANCHAYAT ADVANCEMENT INDEX 3.0
+// =========================================================================
+
+let udiseMultiCharts = [];
+
+const udiseYearStates = {
+  '2025-26': { subView: 'school', loc: 'ALL', crc: 'ALL', panch: 'ALL', mgmt: 'ALL', cat: 'ALL', med: 'ALL', search: '', pivotRow: 'crc', pivotCol: 'mgmt', pivotMetric: 'enr' },
+  '2024-25': { subView: 'school', loc: 'ALL', crc: 'ALL', panch: 'ALL', mgmt: 'ALL', cat: 'ALL', med: 'ALL', search: '', pivotRow: 'crc', pivotCol: 'mgmt', pivotMetric: 'enr' }
+};
+
+let pai3State = {
+  subView: 'panchayat',
+  locScope: 'ALL', // 'ALL' | 'RURAL' | 'URBAN'
+  crc: 'ALL',
+  panch: 'ALL',
+  mgmt: 'ALL',
+  gapFilter: 'ALL', // 'ALL' | 'PRI_ONLY' | 'GAP_PTR' | 'GAP_CWSN' | 'GAP_485' | 'GAP_PG' | 'COMPLIANT_100'
+  search: '',
+  showRefCard: true,
+  pivotRow: 'crc',
+  pivotCol: 'mgmt',
+  pivotMetric: 'p8'
+};
+
+function udiseEsc(v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function fmtIn(n) {
+  return Number(n || 0).toLocaleString('en-IN');
+}
+
+function fmtLakhs(rupees) {
+  const l = Number(rupees || 0) / 100000;
+  return l >= 100 ? l.toFixed(1) + ' L' : l.toFixed(2) + ' L';
+}
+
+function destroyUdiseMultiCharts() {
+  if (Array.isArray(udiseMultiCharts)) {
+    udiseMultiCharts.forEach(c => {
+      try { if (c && typeof c.destroy === 'function') c.destroy(); } catch (_) {}
+    });
+  }
+  udiseMultiCharts = [];
+}
+
+function getUdiseYearDataset(yearKey) {
+  if (!window.udiseMultiyearData || !window.udiseMultiyearData.years) return [];
+  return window.udiseMultiyearData.years[yearKey] || [];
+}
+
+function getFilteredUdiseYearSchools(yearKey) {
+  const st = udiseYearStates[yearKey] || udiseYearStates['2025-26'];
+  const all = getUdiseYearDataset(yearKey);
+  const q = String(st.search || '').trim().toLowerCase();
+  return all.filter(s => {
+    if (st.loc === 'RURAL' && !s.rural) return false;
+    if (st.loc === 'URBAN' && s.rural) return false;
+    if (st.crc !== 'ALL' && s.crc !== st.crc) return false;
+    if (st.panch !== 'ALL' && s.panch !== st.panch) return false;
+    if (st.mgmt !== 'ALL' && s.mgmtLbl !== st.mgmt) return false;
+    if (st.cat !== 'ALL' && s.catLbl !== st.cat) return false;
+    if (st.med !== 'ALL' && s.med !== st.med) return false;
+    if (q) {
+      const hay = `${s.u} ${s.n} ${s.crc} ${s.panch} ${s.vil} ${s.hm}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function aggregateUdiseYearRows(schools, keyField) {
+  const groups = {};
+  schools.forEach(s => {
+    const k = s[keyField] || 'Unknown';
+    if (!groups[k]) {
+      groups[k] = {
+        name: k,
+        crcs: new Set(),
+        panchs: new Set(),
+        rural: s.rural,
+        schools: 0,
+        ruralSch: 0,
+        urbanSch: 0,
+        priSch: 0,
+        pp: 0,
+        totB: 0, totG: 0, totEnr: 0,
+        priEnr: 0, upEnr: 0, secEnr: 0, hsEnr: 0,
+        tchTot: 0, tchReg: 0, tchF: 0,
+        clsUsed: 0, clsGood: 0,
+        ownBldBasic: 0, ownBld: 0, cwsnToilet: 0, playground: 0, ictLab: 0, internet: 0, lib: 0, solar: 0,
+        ictDevTot: 0, cwsnStu: 0, grantRcvd: 0, grantExp: 0
+      };
+    }
+    const g = groups[k];
+    g.crcs.add(s.crc);
+    g.panchs.add(s.panch);
+    g.schools++;
+    if (s.rural) g.ruralSch++; else g.urbanSch++;
+    if (s.hasPri) g.priSch++;
+    g.pp += s.ppTot;
+    g.totB += s.totB;
+    g.totG += s.totG;
+    g.totEnr += s.totEnr;
+    g.priEnr += (s.priB + s.priG);
+    g.upEnr += (s.upB + s.upG);
+    g.secEnr += (s.secB + s.secG);
+    g.hsEnr += (s.hsB + s.hsG);
+    g.tchTot += s.tchTot;
+    g.tchReg += s.tchReg;
+    g.tchF += s.tchF;
+    g.clsUsed += s.clsUsed;
+    g.clsGood += s.clsGood;
+    if (s.hasPri && s.ownBld && s.elect && s.water && s.sepToilets) g.ownBldBasic++;
+    if (s.ownBld) g.ownBld++;
+    if (s.cwsnToiletFunc) g.cwsnToilet++;
+    if (s.playground) g.playground++;
+    if (s.ictLab) g.ictLab++;
+    if (s.internet) g.internet++;
+    if (s.lib) g.lib++;
+    if (s.solar) g.solar++;
+    g.ictDevTot += s.ictDevTot;
+    g.cwsnStu += s.cwsnStu;
+    g.grantRcvd += s.grantRcvd;
+    g.grantExp += s.grantExp;
+  });
+  return Object.values(groups).map(g => ({
+    ...g,
+    crcList: [...g.crcs].sort().join(', '),
+    panchCount: g.panchs.size,
+    ptr: g.tchTot > 0 ? +(g.totEnr / g.tchTot).toFixed(1) : 0,
+    scr: g.clsUsed > 0 ? +(g.totEnr / g.clsUsed).toFixed(1) : 0,
+    gpi: g.totB > 0 ? +(g.totG / g.totB).toFixed(3) : 0
+  })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function summarizeUdiseYearSet(schools) {
+  const res = {
+    schools: schools.length, ruralSch: 0, urbanSch: 0, priSch: 0,
+    pp: 0, totB: 0, totG: 0, totEnr: 0,
+    tchTot: 0, tchReg: 0, tchM: 0, tchF: 0,
+    clsUsed: 0, clsGood: 0, clsRep: 0,
+    ownBld: 0, basic485Pri: 0, cwsnFunc: 0, cwsnPriFunc: 0, playground: 0, pgPri: 0,
+    lib: 0, libBooks: 0, internet: 0, ictLab: 0, ictDev: 0,
+    grantRcvd: 0, grantExp: 0, compR: 0, compE: 0, cwsnStu: 0
+  };
+  schools.forEach(s => {
+    if (s.rural) res.ruralSch++; else res.urbanSch++;
+    if (s.hasPri) res.priSch++;
+    res.pp += s.ppTot;
+    res.totB += s.totB;
+    res.totG += s.totG;
+    res.totEnr += s.totEnr;
+    res.tchTot += s.tchTot;
+    res.tchReg += s.tchReg;
+    res.tchM += s.tchM;
+    res.tchF += s.tchF;
+    res.clsUsed += s.clsUsed;
+    res.clsGood += s.clsGood;
+    res.clsRep += (s.clsMinRep + s.clsMajRep + s.clsDilap);
+    if (s.ownBld) res.ownBld++;
+    if (s.hasPri && s.ownBld && s.elect && s.water && s.sepToilets) res.basic485Pri++;
+    if (s.cwsnToiletFunc) res.cwsnFunc++;
+    if (s.hasPri && s.cwsnToiletFunc) res.cwsnPriFunc++;
+    if (s.playground) res.playground++;
+    if (s.hasPri && s.playground) res.pgPri++;
+    if (s.lib) res.lib++;
+    res.libBooks += s.libBooks;
+    if (s.internet) res.internet++;
+    if (s.ictLab) res.ictLab++;
+    res.ictDev += s.ictDevTot;
+    res.grantRcvd += s.grantRcvd;
+    res.grantExp += s.grantExp;
+    res.compR += s.compR;
+    res.compE += s.compE;
+    res.cwsnStu += s.cwsnStu;
+  });
+  res.ptr = res.tchTot > 0 ? +(res.totEnr / res.tchTot).toFixed(1) : 0;
+  res.utilPct = res.grantRcvd > 0 ? +((res.grantExp / res.grantRcvd) * 100).toFixed(1) : 0;
+  return res;
+}
+
+function setUdiseYearFilter(yearKey, field, val) {
+  udiseYearStates[yearKey][field] = val;
+  renderUdiseYearModuleView(yearKey);
+}
+
+function resetUdiseYearFilters(yearKey) {
+  const keepSub = udiseYearStates[yearKey].subView;
+  udiseYearStates[yearKey] = {
+    subView: keepSub || 'school', loc: 'ALL', crc: 'ALL', panch: 'ALL',
+    mgmt: 'ALL', cat: 'ALL', med: 'ALL', search: '',
+    pivotRow: 'crc', pivotCol: 'mgmt', pivotMetric: 'enr'
+  };
+  renderUdiseYearModuleView(yearKey);
+}
+
+function renderUdiseYearModuleView(yearKey) {
+  const container = document.getElementById('moduleTabDedicatedContainer');
+  if (!container) return;
+  destroyUdiseMultiCharts();
+
+  const all = getUdiseYearDataset(yearKey);
+  if (!all || all.length === 0) {
+    container.innerHTML = `<div class="section-box" style="padding:30px; text-align:center;"><h3>UDISE ${yearKey} data is not loaded.</h3></div>`;
+    return;
+  }
+
+  const otherYear = yearKey === '2025-26' ? '2024-25' : '2025-26';
+  const st = udiseYearStates[yearKey];
+  const filtered = getFilteredUdiseYearSchools(yearKey);
+  const sum = summarizeUdiseYearSet(filtered);
+  const otherMap = {};
+  getUdiseYearDataset(otherYear).forEach(s => { otherMap[s.u] = s; });
+  const matchingOther = filtered.map(s => otherMap[s.u]).filter(Boolean);
+  const otherSum = summarizeUdiseYearSet(matchingOther);
+
+  const deltaBadge = (cur, prev, suffix = '') => {
+    if (!matchingOther.length) return '';
+    const d = +(cur - prev).toFixed(1);
+    const sign = d > 0 ? '+' : '';
+    const col = d > 0 ? '#15803d' : d < 0 ? '#b91c1c' : '#64748b';
+    return `<span style="color:${col}; font-weight:800;">(${sign}${fmtIn(d)}${suffix} vs ${otherYear})</span>`;
+  };
+
+  const uniqCrcs = [...new Set(all.map(s => s.crc))].sort();
+  const uniqPanchs = [...new Set(all.filter(s => (st.crc === 'ALL' || s.crc === st.crc) && (st.loc !== 'RURAL' || s.rural) && (st.loc !== 'URBAN' || !s.rural)).map(s => s.panch))].sort();
+  const uniqMgmts = [...new Set(all.map(s => s.mgmtLbl))].sort();
+  const uniqCats = [...new Set(all.map(s => s.catLbl))].sort();
+  const uniqMeds = [...new Set(all.map(s => s.med))].sort();
+
+  const subViews = [
+    { id: 'school', icon: 'fa-school', label: `School-Wise (${filtered.length})` },
+    { id: 'panchayat', icon: 'fa-landmark', label: `Panchayat-Wise (${new Set(filtered.map(x => x.panch)).size})` },
+    { id: 'crc', icon: 'fa-sitemap', label: `CRC Cluster-Wise (${new Set(filtered.map(x => x.crc)).size})` },
+    { id: 'charts', icon: 'fa-chart-column', label: 'Analytical Charts' },
+    { id: 'pivot', icon: 'fa-table-cells', label: 'Pivot Matrix' },
+    { id: 'yoy', icon: 'fa-code-compare', label: '2024-25 vs 2025-26 Report' }
+  ];
+
+  container.innerHTML = `
+    <div style="background:linear-gradient(135deg,#034433 0%,#065f46 65%,#047857 100%); color:#fff; border-radius:14px; padding:18px 22px; margin-bottom:16px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; box-shadow:0 6px 20px rgba(3,68,51,0.22); border-bottom:4px solid #f97316;">
+      <div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span style="background:#f97316; color:#fff; font-size:11px; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:0.5px;">UDISE+ OFFICIAL ARCHIVE</span>
+          <span style="background:rgba(255,255,255,0.16); color:#fff; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px;">BLOCK: KADI (240402) | DIST: MAHESANA</span>
+        </div>
+        <h2 style="margin:6px 0 2px 0; font-size:22px; font-weight:800; color:#fff;">UDISE+ Comprehensive Block Analytics — AY ${yearKey}</h2>
+        <div style="font-size:12.5px; color:#d1fae5; font-weight:500;">Integrated from all 28 UDISE+ Excel registers: School Profile, Enrolment (PP–12), CWSN, Teachers, Classrooms, Toilets, Water, Playground, ICT & Grants</div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <button class="btn" onclick="openModuleTab('UDISE ${otherYear}')" style="background:#ffffff; color:#034433; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
+          <i class="fa-solid fa-repeat"></i> Switch to ${otherYear}
+        </button>
+        <button class="btn" onclick="openModuleTab('Panchayat Advancement Index 3.0')" style="background:#fef3c7; color:#92400e; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
+          <i class="fa-solid fa-landmark"></i> Open PAI 3.0
+        </button>
+        <button class="btn" onclick="exportUdiseYearExcel('${yearKey}')" style="background:#16a34a; color:#fff; font-weight:800; padding:8px 15px; border-radius:8px; border:1px solid #86efac; cursor:pointer; font-size:12px;">
+          <i class="fa-solid fa-file-excel"></i> Download Complete Excel (.xlsx)
+        </button>
+        <button class="btn" onclick="exportUdiseYearCSV('${yearKey}')" style="background:#0284c7; color:#fff; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
+          <i class="fa-solid fa-file-csv"></i> CSV
+        </button>
+      </div>
+    </div>
+
+    <div class="cts-kpi-grid-4" style="margin-bottom:16px;">
+      <div class="cts-card" style="border-left:4px solid #034433;">
+        <div class="cts-card-title"><i class="fa-solid fa-school"></i> ACTIVE SCHOOLS</div>
+        <div class="cts-card-val">${fmtIn(sum.schools)}</div>
+        <div class="cts-card-sub">Rural GP: <b>${sum.ruralSch}</b> | Urban: <b>${sum.urbanSch}</b> | Pri: <b>${sum.priSch}</b></div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #0284c7;">
+        <div class="cts-card-title"><i class="fa-solid fa-children"></i> ENROLMENT (STD 1-12)</div>
+        <div class="cts-card-val" style="color:#0284c7;">${fmtIn(sum.totEnr)}</div>
+        <div class="cts-card-sub">B: <b>${fmtIn(sum.totB)}</b> | G: <b>${fmtIn(sum.totG)}</b> | PP: <b>${fmtIn(sum.pp)}</b> ${deltaBadge(sum.totEnr, otherSum.totEnr)}</div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #7c3aed;">
+        <div class="cts-card-title"><i class="fa-solid fa-chalkboard-user"></i> TEACHERS &amp; PTR</div>
+        <div class="cts-card-val" style="color:#7c3aed;">${fmtIn(sum.tchTot)} <span style="font-size:14px; color:#475569;">(PTR ${sum.ptr})</span></div>
+        <div class="cts-card-sub">Regular: <b>${fmtIn(sum.tchReg)}</b> | M: <b>${fmtIn(sum.tchM)}</b> | F: <b>${fmtIn(sum.tchF)}</b></div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #16a34a;">
+        <div class="cts-card-title"><i class="fa-solid fa-building-circle-check"></i> PRI OWN BLDG + BASIC [485]</div>
+        <div class="cts-card-val" style="color:#16a34a;">${sum.basic485Pri} / ${sum.priSch}</div>
+        <div class="cts-card-sub">Compliance: <b>${sum.priSch ? ((sum.basic485Pri / sum.priSch) * 100).toFixed(1) : '0.0'}%</b> | All Own Bldg: <b>${sum.ownBld}</b></div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #ea580c;">
+        <div class="cts-card-title"><i class="fa-solid fa-wheelchair"></i> CWSN FUNCTIONAL TOILETS</div>
+        <div class="cts-card-val" style="color:#ea580c;">${sum.cwsnFunc} / ${sum.schools}</div>
+        <div class="cts-card-sub">Pri CWSN [483]: <b>${sum.cwsnPriFunc}/${sum.priSch}</b> | CWSN Students: <b>${fmtIn(sum.cwsnStu)}</b></div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #0891b2;">
+        <div class="cts-card-title"><i class="fa-solid fa-futbol"></i> PLAYGROUND &amp; LIBRARY</div>
+        <div class="cts-card-val" style="color:#0891b2;">${sum.playground} <span style="font-size:14px; color:#475569;">(${sum.schools ? ((sum.playground / sum.schools) * 100).toFixed(1) : 0}%)</span></div>
+        <div class="cts-card-sub">Pri PG: <b>${sum.pgPri}/${sum.priSch}</b> | Lib: <b>${sum.lib}</b> (${fmtIn(sum.libBooks)} books)</div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #2563eb;">
+        <div class="cts-card-title"><i class="fa-solid fa-laptop-code"></i> ICT &amp; DIGITAL INFRA</div>
+        <div class="cts-card-val" style="color:#2563eb;">${fmtIn(sum.ictDev)} <span style="font-size:13px; color:#475569;">Devices</span></div>
+        <div class="cts-card-sub">ICT Labs: <b>${sum.ictLab}</b> | Internet: <b>${sum.internet}</b> | Good Clsrms: <b>${fmtIn(sum.clsGood)}</b>/${fmtIn(sum.clsUsed)}</div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #ca8a04;">
+        <div class="cts-card-title"><i class="fa-solid fa-indian-rupee-sign"></i> GRANTS RECEIVED &amp; EXP</div>
+        <div class="cts-card-val" style="color:#b45309;">&#8377;${fmtLakhs(sum.grantRcvd)}</div>
+        <div class="cts-card-sub">Expended: <b>&#8377;${fmtLakhs(sum.grantExp)}</b> (<b>${sum.utilPct}%</b> Util) | Comp: &#8377;${fmtLakhs(sum.compR)}</div>
+      </div>
+    </div>
+
+    <div class="section-box" style="padding:14px 16px; margin-bottom:14px; border:1px solid #cbd5e1;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; align-items:end;">
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">Location Scope</label>
+          <select class="form-control" style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setUdiseYearFilter('${yearKey}','loc',this.value)">
+            <option value="ALL" ${st.loc === 'ALL' ? 'selected' : ''}>All Areas (${all.length})</option>
+            <option value="RURAL" ${st.loc === 'RURAL' ? 'selected' : ''}>Rural Gram Panchayats</option>
+            <option value="URBAN" ${st.loc === 'URBAN' ? 'selected' : ''}>Urban (Kadi Municipality)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">CRC Cluster</label>
+          <select class="form-control" style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="udiseYearStates['${yearKey}'].panch='ALL'; setUdiseYearFilter('${yearKey}','crc',this.value)">
+            <option value="ALL">-- All ${uniqCrcs.length} CRCs --</option>
+            ${uniqCrcs.map(c => `<option value="${udiseEsc(c)}" ${st.crc === c ? 'selected' : ''}>${udiseEsc(c)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">Gram Panchayat / ULB</label>
+          <select class="form-control" style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setUdiseYearFilter('${yearKey}','panch',this.value)">
+            <option value="ALL">-- All ${uniqPanchs.length} Panchayats --</option>
+            ${uniqPanchs.map(p => `<option value="${udiseEsc(p)}" ${st.panch === p ? 'selected' : ''}>${udiseEsc(p)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">Management</label>
+          <select class="form-control" style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setUdiseYearFilter('${yearKey}','mgmt',this.value)">
+            <option value="ALL">-- All Managements --</option>
+            ${uniqMgmts.map(m => `<option value="${udiseEsc(m)}" ${st.mgmt === m ? 'selected' : ''}>${udiseEsc(m)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">School Category</label>
+          <select class="form-control" style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setUdiseYearFilter('${yearKey}','cat',this.value)">
+            <option value="ALL">-- All Categories --</option>
+            ${uniqCats.map(c => `<option value="${udiseEsc(c)}" ${st.cat === c ? 'selected' : ''}>${udiseEsc(c)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">Medium</label>
+          <select class="form-control" style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setUdiseYearFilter('${yearKey}','med',this.value)">
+            <option value="ALL">-- All Mediums --</option>
+            ${uniqMeds.map(m => `<option value="${udiseEsc(m)}" ${st.med === m ? 'selected' : ''}>${udiseEsc(m)}</option>`).join('')}
+          </select>
+        </div>
+        <div style="display:flex; gap:6px; align-items:end;">
+          <div style="flex:1;">
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">Search School / DISE</label>
+            <input type="text" id="inpUdiseYearSearch" value="${udiseEsc(st.search)}" placeholder="DISE / Name / Panchayat..." style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px;" onkeydown="if(event.key==='Enter') setUdiseYearFilter('${yearKey}','search',this.value)" />
+          </div>
+          <button class="btn" onclick="setUdiseYearFilter('${yearKey}','search',document.getElementById('inpUdiseYearSearch').value)" style="background:#034433; color:#fff; padding:7px 10px; border-radius:7px; border:none; cursor:pointer; font-size:12px; font-weight:700;" title="Apply Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+          <button class="btn" onclick="resetUdiseYearFilters('${yearKey}')" style="background:#f1f5f9; color:#334155; padding:7px 10px; border-radius:7px; border:1px solid #cbd5e1; cursor:pointer; font-size:12px; font-weight:700;" title="Reset Filters"><i class="fa-solid fa-rotate-left"></i></button>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1;">
+        ${subViews.map(v => `
+          <button class="medium-pill-filter ${st.subView === v.id ? 'active' : ''}" onclick="setUdiseYearFilter('${yearKey}','subView','${v.id}')">
+            <i class="fa-solid ${v.icon}"></i> ${v.label}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div id="udiseYearSubContent"></div>
+  `;
+
+  const subHost = document.getElementById('udiseYearSubContent');
+  if (st.subView === 'school') renderUdiseYearSchoolTable(subHost, yearKey, filtered, sum);
+  else if (st.subView === 'panchayat') renderUdiseYearGroupTable(subHost, yearKey, filtered, 'panch', 'Gram Panchayat / ULB');
+  else if (st.subView === 'crc') renderUdiseYearGroupTable(subHost, yearKey, filtered, 'crc', 'CRC Cluster');
+  else if (st.subView === 'charts') renderUdiseYearChartsView(subHost, yearKey, filtered, sum);
+  else if (st.subView === 'pivot') renderUdiseYearPivotView(subHost, yearKey, filtered);
+  else if (st.subView === 'yoy') renderUdiseYearYoYView(subHost, yearKey, filtered);
+}
+
+function renderUdiseYearSchoolTable(host, yearKey, rows, sum) {
+  host.innerHTML = `
+    <div class="section-box" style="padding:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:15px; font-weight:800; color:#034433;">
+          <i class="fa-solid fa-table-list" style="color:#f97316; margin-right:6px;"></i>
+          School-Wise UDISE+ ${yearKey} Directory (${rows.length} Schools) — Click School Name for Complete Multi-Year Dossier
+        </h3>
+        <span style="font-size:11.5px; color:#475569; font-weight:600;">Sorted by CRC Cluster &rarr; Gram Panchayat &rarr; School Name</span>
+      </div>
+      <div style="overflow-x:auto; max-height:680px;">
+        <table id="tblUdiseYearMain" class="custom-table udise-pro-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>DISE Code</th>
+              <th>School Name (Click Dossier)</th>
+              <th>CRC Cluster</th>
+              <th>Gram Panchayat / ULB</th>
+              <th>Category</th>
+              <th>Management</th>
+              <th>Med</th>
+              <th>PP</th>
+              <th>Boys</th>
+              <th>Girls</th>
+              <th>Std 1-12</th>
+              <th>Tch</th>
+              <th>PTR</th>
+              <th>Clsrm (Good)</th>
+              <th>Building Status</th>
+              <th>CWSN Tlt</th>
+              <th>Playgrnd</th>
+              <th>Elec/Water</th>
+              <th>ICT Dev</th>
+              <th>Grants Rcvd</th>
+              <th>Grants Exp</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((s, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td><code style="font-size:11px; color:#034433; font-weight:700;">${s.u}</code></td>
+                <td style="text-align:left; min-width:210px;">
+                  <a href="javascript:void(0);" onclick="openUdiseMultiSchoolModal('${s.u}','${yearKey}')" style="color:#034433; font-weight:800; text-decoration:underline;">
+                    ${udiseEsc(s.n)}
+                  </a>
+                </td>
+                <td><span style="background:#f1f5f9; padding:2px 7px; border-radius:6px; font-size:10.5px; font-weight:800;">${udiseEsc(s.crc)}</span></td>
+                <td style="text-align:left; font-weight:700; color:${s.rural ? '#065f46' : '#0369a1'};">${udiseEsc(s.panch)}</td>
+                <td style="font-size:10.5px;">${udiseEsc(s.catLbl)}</td>
+                <td style="font-size:10.5px;">${udiseEsc(s.mgmtLbl)}</td>
+                <td>${udiseEsc(s.med)}</td>
+                <td>${fmtIn(s.ppTot)}</td>
+                <td>${fmtIn(s.totB)}</td>
+                <td>${fmtIn(s.totG)}</td>
+                <td style="font-weight:800; color:#0284c7;">${fmtIn(s.totEnr)}</td>
+                <td><b>${s.tchTot}</b></td>
+                <td><span style="font-weight:800; color:${s.hasPri && s.ptr >= 30 ? '#b91c1c' : '#15803d'};">${s.ptr}</span></td>
+                <td>${s.clsUsed} <small style="color:#64748b;">(${s.clsGood})</small></td>
+                <td><span class="${s.ownBld ? 'pai-badge-yes' : 'pai-badge-no'}">${udiseEsc(s.bldLbl.replace(' Building', '').replace(' (Own)', ''))}</span></td>
+                <td>${s.cwsnToiletFunc ? `<span class="pai-badge-yes">Yes (${s.cbFunc + s.cgFunc})</span>` : `<span class="pai-badge-no">No</span>`}</td>
+                <td>${s.playground ? `<span class="pai-badge-yes">Yes</span>` : `<span class="pai-badge-no">No</span>`}</td>
+                <td>${s.elect && s.water ? `<span class="pai-badge-yes">Both</span>` : `<span class="pai-badge-no">${s.elect ? 'No Wtr' : 'No Elec'}</span>`}</td>
+                <td>${fmtIn(s.ictDevTot)}</td>
+                <td>&#8377;${fmtIn(s.grantRcvd)}</td>
+                <td>&#8377;${fmtIn(s.grantExp)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="8" style="text-align:left;">GRAND TOTAL (${rows.length} SCHOOLS)</td>
+              <td>${fmtIn(sum.pp)}</td>
+              <td>${fmtIn(sum.totB)}</td>
+              <td>${fmtIn(sum.totG)}</td>
+              <td>${fmtIn(sum.totEnr)}</td>
+              <td>${fmtIn(sum.tchTot)}</td>
+              <td>${sum.ptr}</td>
+              <td>${fmtIn(sum.clsUsed)} (${fmtIn(sum.clsGood)})</td>
+              <td>Own: ${sum.ownBld}</td>
+              <td>Func: ${sum.cwsnFunc}</td>
+              <td>Yes: ${sum.playground}</td>
+              <td>Pri 485: ${sum.basic485Pri}/${sum.priSch}</td>
+              <td>${fmtIn(sum.ictDev)}</td>
+              <td>&#8377;${fmtIn(sum.grantRcvd)}</td>
+              <td>&#8377;${fmtIn(sum.grantExp)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderUdiseYearGroupTable(host, yearKey, rows, groupField, titleLabel) {
+  const agg = aggregateUdiseYearRows(rows, groupField);
+  const sum = summarizeUdiseYearSet(rows);
+  const drillAction = (name) => {
+    udiseYearStates[yearKey][groupField] = name;
+    udiseYearStates[yearKey].subView = 'school';
+    renderUdiseYearModuleView(yearKey);
+  };
+  window._udiseYearDrill = drillAction;
+
+  host.innerHTML = `
+    <div class="section-box" style="padding:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:15px; font-weight:800; color:#034433;">
+          <i class="fa-solid fa-layer-group" style="color:#f97316; margin-right:6px;"></i>
+          ${titleLabel}-Wise UDISE+ ${yearKey} Summary (${agg.length} Groups)
+        </h3>
+        <span style="font-size:11.5px; color:#475569; font-weight:600;">Click any ${titleLabel} row to view its Schools</span>
+      </div>
+      <div style="overflow-x:auto; max-height:680px;">
+        <table id="tblUdiseYearMain" class="custom-table udise-pro-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>${titleLabel}</th>
+              ${groupField === 'panch' ? '<th>CRC Cluster(s)</th><th>Area</th>' : '<th>Panchayats</th>'}
+              <th>Schools</th>
+              <th>Pri Sch</th>
+              <th>PP</th>
+              <th>Boys</th>
+              <th>Girls</th>
+              <th>Total 1-12</th>
+              <th>Std 1-5</th>
+              <th>Std 6-8</th>
+              <th>Std 9-10</th>
+              <th>Std 11-12</th>
+              <th>Teachers</th>
+              <th>Avg PTR</th>
+              <th>Clsrm (Good)</th>
+              <th>Own+Basic [485]</th>
+              <th>CWSN Tlt</th>
+              <th>Playgrnd</th>
+              <th>ICT Dev</th>
+              <th>Grants Rcvd</th>
+              <th>Grants Exp</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${agg.map((g, idx) => `
+              <tr style="cursor:pointer;" onclick="window._udiseYearDrill('${udiseEsc(g.name).replace(/'/g, "\\'")}')">
+                <td>${idx + 1}</td>
+                <td style="text-align:left; font-weight:800; color:#034433; text-decoration:underline;">${udiseEsc(g.name)}</td>
+                ${groupField === 'panch'
+                  ? `<td style="font-size:10.5px;">${udiseEsc(g.crcList)}</td><td><span class="${g.rural ? 'pai-badge-yes' : 'pai-badge-na'}">${g.rural ? 'Rural GP' : 'Urban ULB'}</span></td>`
+                  : `<td>${g.panchCount}</td>`}
+                <td><b>${g.schools}</b></td>
+                <td>${g.priSch}</td>
+                <td>${fmtIn(g.pp)}</td>
+                <td>${fmtIn(g.totB)}</td>
+                <td>${fmtIn(g.totG)}</td>
+                <td style="font-weight:800; color:#0284c7;">${fmtIn(g.totEnr)}</td>
+                <td>${fmtIn(g.priEnr)}</td>
+                <td>${fmtIn(g.upEnr)}</td>
+                <td>${fmtIn(g.secEnr)}</td>
+                <td>${fmtIn(g.hsEnr)}</td>
+                <td><b>${fmtIn(g.tchTot)}</b></td>
+                <td><b>${g.ptr}</b></td>
+                <td>${fmtIn(g.clsUsed)} <small>(${fmtIn(g.clsGood)})</small></td>
+                <td><span class="${g.ownBldBasic === g.priSch && g.priSch > 0 ? 'pai-badge-yes' : 'pai-badge-na'}">${g.ownBldBasic}/${g.priSch}</span></td>
+                <td>${g.cwsnToilet}</td>
+                <td>${g.playground}</td>
+                <td>${fmtIn(g.ictDevTot)}</td>
+                <td>&#8377;${fmtIn(g.grantRcvd)}</td>
+                <td>&#8377;${fmtIn(g.grantExp)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="${groupField === 'panch' ? 4 : 3}" style="text-align:left;">GRAND TOTAL (${agg.length} GROUPS)</td>
+              <td>${fmtIn(sum.schools)}</td>
+              <td>${fmtIn(sum.priSch)}</td>
+              <td>${fmtIn(sum.pp)}</td>
+              <td>${fmtIn(sum.totB)}</td>
+              <td>${fmtIn(sum.totG)}</td>
+              <td>${fmtIn(sum.totEnr)}</td>
+              <td>${fmtIn(agg.reduce((a, x) => a + x.priEnr, 0))}</td>
+              <td>${fmtIn(agg.reduce((a, x) => a + x.upEnr, 0))}</td>
+              <td>${fmtIn(agg.reduce((a, x) => a + x.secEnr, 0))}</td>
+              <td>${fmtIn(agg.reduce((a, x) => a + x.hsEnr, 0))}</td>
+              <td>${fmtIn(sum.tchTot)}</td>
+              <td>${sum.ptr}</td>
+              <td>${fmtIn(sum.clsUsed)} (${fmtIn(sum.clsGood)})</td>
+              <td>${sum.basic485Pri}/${sum.priSch}</td>
+              <td>${sum.cwsnFunc}</td>
+              <td>${sum.playground}</td>
+              <td>${fmtIn(sum.ictDev)}</td>
+              <td>&#8377;${fmtIn(sum.grantRcvd)}</td>
+              <td>&#8377;${fmtIn(sum.grantExp)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderUdiseYearChartsView(host, yearKey, rows, sum) {
+  host.innerHTML = `
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(430px, 1fr)); gap:16px;">
+      <div class="pivot-card">
+        <h4 style="margin:0 0 10px 0; color:#034433; font-weight:800;"><i class="fa-solid fa-chart-bar" style="color:#f97316;"></i> CRC Cluster Enrolment (Boys vs Girls)</h4>
+        <div style="height:310px;"><canvas id="chUdiseMultiCrc"></canvas></div>
+      </div>
+      <div class="pivot-card">
+        <h4 style="margin:0 0 10px 0; color:#034433; font-weight:800;"><i class="fa-solid fa-layer-group" style="color:#0284c7;"></i> Class-Wise Enrolment (PP &amp; Std 1–12)</h4>
+        <div style="height:310px;"><canvas id="chUdiseMultiGrades"></canvas></div>
+      </div>
+      <div class="pivot-card">
+        <h4 style="margin:0 0 10px 0; color:#034433; font-weight:800;"><i class="fa-solid fa-building-shield" style="color:#16a34a;"></i> Infrastructure &amp; Facilities Readiness (% Schools)</h4>
+        <div style="height:310px;"><canvas id="chUdiseMultiInfra"></canvas></div>
+      </div>
+      <div class="pivot-card">
+        <h4 style="margin:0 0 10px 0; color:#034433; font-weight:800;"><i class="fa-solid fa-chart-pie" style="color:#7c3aed;"></i> Enrolment Share by School Management</h4>
+        <div style="height:310px;"><canvas id="chUdiseMultiMgmt"></canvas></div>
+      </div>
+    </div>
+  `;
+
+  if (typeof Chart === 'undefined') return;
+
+  const crcAgg = aggregateUdiseYearRows(rows, 'crc').sort((a, b) => b.totEnr - a.totEnr);
+  udiseMultiCharts.push(new Chart(document.getElementById('chUdiseMultiCrc'), {
+    type: 'bar',
+    data: {
+      labels: crcAgg.map(c => c.name),
+      datasets: [
+        { label: 'Boys', data: crcAgg.map(c => c.totB), backgroundColor: '#0284c7', borderRadius: 4 },
+        { label: 'Girls', data: crcAgg.map(c => c.totG), backgroundColor: '#f97316', borderRadius: 4 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { x: { stacked: true, ticks: { font: { size: 10 } } }, y: { stacked: true } } }
+  }));
+
+  const gradeLabels = ['PP', 'Std 1', 'Std 2', 'Std 3', 'Std 4', 'Std 5', 'Std 6', 'Std 7', 'Std 8', 'Std 9', 'Std 10', 'Std 11', 'Std 12'];
+  const boysByG = [rows.reduce((a, s) => a + s.ppb, 0)];
+  const girlsByG = [rows.reduce((a, s) => a + s.ppg, 0)];
+  for (let i = 0; i < 12; i++) {
+    boysByG.push(rows.reduce((a, s) => a + (s.b[i] || 0), 0));
+    girlsByG.push(rows.reduce((a, s) => a + (s.g[i] || 0), 0));
+  }
+  udiseMultiCharts.push(new Chart(document.getElementById('chUdiseMultiGrades'), {
+    type: 'bar',
+    data: {
+      labels: gradeLabels,
+      datasets: [
+        { label: 'Boys', data: boysByG, backgroundColor: '#046c4e' },
+        { label: 'Girls', data: girlsByG, backgroundColor: '#ec4899' }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+  }));
+
+  const denom = Math.max(1, sum.schools);
+  const pct = (c) => +((c / denom) * 100).toFixed(1);
+  const electCnt = rows.filter(s => s.elect).length;
+  const waterCnt = rows.filter(s => s.water).length;
+  const sepTCnt = rows.filter(s => s.sepToilets).length;
+  const cctvCnt = rows.filter(s => s.cctv).length;
+  const infraLabels = ['Drinking Water', 'Electricity', 'Sep B/G Toilets', 'Library', 'Playground', 'Own Building', 'Internet', 'CWSN Toilet', 'CCTV', 'ICT Lab'];
+  const infraVals = [pct(waterCnt), pct(electCnt), pct(sepTCnt), pct(sum.lib), pct(sum.playground), pct(sum.ownBld), pct(sum.internet), pct(sum.cwsnFunc), pct(cctvCnt), pct(sum.ictLab)];
+
+  udiseMultiCharts.push(new Chart(document.getElementById('chUdiseMultiInfra'), {
+    type: 'bar',
+    data: {
+      labels: infraLabels,
+      datasets: [{ label: `% of Schools (${yearKey})`, data: infraVals, backgroundColor: ['#0284c7', '#16a34a', '#10b981', '#0d9488', '#0891b2', '#046c4e', '#2563eb', '#f97316', '#7c3aed', '#6366f1'], borderRadius: 5 }]
+    },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { max: 100 } }, plugins: { legend: { display: false } } }
+  }));
+
+  const mgmtAgg = aggregateUdiseYearRows(rows, 'mgmtLbl').sort((a, b) => b.totEnr - a.totEnr);
+  udiseMultiCharts.push(new Chart(document.getElementById('chUdiseMultiMgmt'), {
+    type: 'doughnut',
+    data: {
+      labels: mgmtAgg.map(m => `${m.name} (${m.schools} Sch)`),
+      datasets: [{ data: mgmtAgg.map(m => m.totEnr), backgroundColor: ['#034433', '#0284c7', '#f97316', '#7c3aed', '#16a34a', '#dc2626'] }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+  }));
+}
+
+function renderUdiseYearPivotView(host, yearKey, rows) {
+  const st = udiseYearStates[yearKey];
+  const dimFields = {
+    crc: s => s.crc,
+    panch: s => s.panch,
+    mgmt: s => s.mgmtLbl,
+    cat: s => s.catLbl,
+    med: s => s.med,
+    loc: s => s.rural ? 'Rural (GP)' : 'Urban (ULB)',
+    bld: s => s.bldLbl
+  };
+  const dimLabels = { crc: 'CRC Cluster', panch: 'Gram Panchayat / ULB', mgmt: 'Management', cat: 'Category', med: 'Instruction Medium', loc: 'Location (Rural/Urban)', bld: 'Building Status' };
+  const metricFns = {
+    schools: s => 1,
+    enr: s => s.totEnr,
+    boys: s => s.totB,
+    girls: s => s.totG,
+    tch: s => s.tchTot,
+    cls: s => s.clsUsed,
+    cwsn_t: s => s.cwsnToiletFunc,
+    pg: s => s.playground,
+    b485: s => (s.hasPri && s.ownBld && s.elect && s.water && s.sepToilets) ? 1 : 0,
+    grants: s => s.grantRcvd
+  };
+  const metricLabels = {
+    schools: 'School Count', enr: 'Total Enrolment (1-12)', boys: 'Boys Enrolment', girls: 'Girls Enrolment',
+    tch: 'Teachers', cls: 'Classrooms Used', cwsn_t: 'CWSN Func Toilets (Schools)', pg: 'Playground Schools',
+    b485: 'Pri Own Bldg + Basic [485]', grants: 'Total Grants Received (INR)'
+  };
+
+  const rowFn = dimFields[st.pivotRow] || dimFields.crc;
+  const colFn = dimFields[st.pivotCol] || dimFields.mgmt;
+  const valFn = metricFns[st.pivotMetric] || metricFns.enr;
+
+  const colVals = [...new Set(rows.map(colFn))].sort();
+  const rowMap = {};
+  const colTotals = {};
+  colVals.forEach(c => colTotals[c] = 0);
+  let grandTotal = 0;
+
+  rows.forEach(s => {
+    const rk = rowFn(s);
+    const ck = colFn(s);
+    const v = valFn(s);
+    if (!rowMap[rk]) {
+      rowMap[rk] = { name: rk, cols: {}, total: 0 };
+      colVals.forEach(c => rowMap[rk].cols[c] = 0);
+    }
+    rowMap[rk].cols[ck] += v;
+    rowMap[rk].total += v;
+    colTotals[ck] += v;
+    grandTotal += v;
+  });
+
+  const pivotRows = Object.values(rowMap).sort((a, b) => b.total - a.total);
+  window._lastUdisePivotExport = { yearKey, rowTitle: dimLabels[st.pivotRow], colTitle: dimLabels[st.pivotCol], metricTitle: metricLabels[st.pivotMetric], colVals, pivotRows, colTotals, grandTotal };
+
+  host.innerHTML = `
+    <div class="pivot-card">
+      <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:end; justify-content:space-between; margin-bottom:14px;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block;">Row Dimension</label>
+            <select style="padding:7px 10px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setUdiseYearFilter('${yearKey}','pivotRow',this.value)">
+              ${Object.entries(dimLabels).map(([k, l]) => `<option value="${k}" ${st.pivotRow === k ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block;">Column Dimension</label>
+            <select style="padding:7px 10px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setUdiseYearFilter('${yearKey}','pivotCol',this.value)">
+              ${Object.entries(dimLabels).map(([k, l]) => `<option value="${k}" ${st.pivotCol === k ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block;">Aggregated Value</label>
+            <select style="padding:7px 10px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setUdiseYearFilter('${yearKey}','pivotMetric',this.value)">
+              ${Object.entries(metricLabels).map(([k, l]) => `<option value="${k}" ${st.pivotMetric === k ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <button class="btn" onclick="exportActivePivotXlsx(window._lastUdisePivotExport)" style="background:#046c4e; color:#fff; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
+          <i class="fa-solid fa-file-excel"></i> Download Pivot Excel
+        </button>
+      </div>
+      <div style="overflow-x:auto; max-height:600px;">
+        <table id="tblUdiseYearPivot" class="custom-table udise-pro-table pivot-table-animated" style="width:100%;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>${dimLabels[st.pivotRow]}</th>
+              ${colVals.map(c => `<th>${udiseEsc(c)}</th>`).join('')}
+              <th>Row Total</th>
+              <th>Share %</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pivotRows.map((pr, idx) => {
+              const pct = grandTotal > 0 ? ((pr.total / grandTotal) * 100).toFixed(1) : '0.0';
+              return `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td style="text-align:left; font-weight:800; color:#034433;">${udiseEsc(pr.name)}</td>
+                  ${colVals.map(c => `<td>${fmtIn(pr.cols[c])}</td>`).join('')}
+                  <td style="font-weight:800; color:#0284c7;">${fmtIn(pr.total)}</td>
+                  <td style="min-width:110px;">
+                    <div style="font-weight:800; font-size:11px;">${pct}%</div>
+                    <div class="pivot-prog-wrap"><div class="pivot-prog-bar" style="width:${Math.min(100, Number(pct) * 2.5)}%;"></div></div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2" style="text-align:left;">GRAND TOTAL (${pivotRows.length} ROWS)</td>
+              ${colVals.map(c => `<td>${fmtIn(colTotals[c])}</td>`).join('')}
+              <td>${fmtIn(grandTotal)}</td>
+              <td>100.0%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderUdiseYearYoYView(host, yearKey, filtered) {
+  const s24All = getUdiseYearDataset('2024-25');
+  const s25All = getUdiseYearDataset('2025-26');
+  const uSet = new Set(filtered.map(s => s.u));
+  const f24 = s24All.filter(s => uSet.has(s.u));
+  const f25 = s25All.filter(s => uSet.has(s.u));
+  const sum24 = summarizeUdiseYearSet(f24);
+  const sum25 = summarizeUdiseYearSet(f25);
+
+  const metrics = [
+    ['Active Schools', sum24.schools, sum25.schools],
+    ['Pre-Primary (PP) Enrolment', sum24.pp, sum25.pp],
+    ['Total Enrolment (Std 1-12)', sum24.totEnr, sum25.totEnr],
+    ['Boys Enrolment (Std 1-12)', sum24.totB, sum25.totB],
+    ['Girls Enrolment (Std 1-12)', sum24.totG, sum25.totG],
+    ['Total Teachers', sum24.tchTot, sum25.tchTot],
+    ['Regular Teachers', sum24.tchReg, sum25.tchReg],
+    ['Classrooms Used for Instruction', sum24.clsUsed, sum25.clsUsed],
+    ['Good Condition Classrooms', sum24.clsGood, sum25.clsGood],
+    ['Primary Own Bldg + Basic [485]', sum24.basic485Pri, sum25.basic485Pri],
+    ['Schools with Functional CWSN Toilet', sum24.cwsnFunc, sum25.cwsnFunc],
+    ['Schools with Playground', sum24.playground, sum25.playground],
+    ['Schools with Internet', sum24.internet, sum25.internet],
+    ['ICT Devices (Desktop/Lap/Tab/SmartTV)', sum24.ictDev, sum25.ictDev],
+    ['Total Grants Received (INR)', sum24.grantRcvd, sum25.grantRcvd],
+    ['Total Grants Expended (INR)', sum24.grantExp, sum25.grantExp]
+  ];
+
+  // Top gainers & decliners across both years
+  const map24 = {}; f24.forEach(s => map24[s.u] = s);
+  const map25 = {}; f25.forEach(s => map25[s.u] = s);
+  const diffs = [];
+  uSet.forEach(u => {
+    const a = map24[u], b = map25[u];
+    if (a && b) {
+      diffs.push({ u, n: b.n, crc: b.crc, panch: b.panch, enr24: a.totEnr, enr25: b.totEnr, diff: b.totEnr - a.totEnr });
+    }
+  });
+  const topGain = [...diffs].sort((a, b) => b.diff - a.diff).slice(0, 10);
+  const topDrop = [...diffs].sort((a, b) => a.diff - b.diff).slice(0, 10);
+
+  host.innerHTML = `
+    <div style="display:grid; grid-template-columns:1fr; gap:16px;">
+      <div class="section-box" style="padding:14px;">
+        <h3 style="margin:0 0 10px 0; font-size:15px; font-weight:800; color:#034433;">
+          <i class="fa-solid fa-code-compare" style="color:#f97316;"></i> Year-on-Year Block Comparison: UDISE 2024-25 vs UDISE 2025-26 (${uSet.size} Matched Schools)
+        </h3>
+        <div style="overflow-x:auto;">
+          <table class="custom-table udise-pro-table" style="width:100%;">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Key Indicator (Filtered Scope)</th>
+                <th>UDISE 2024-25</th>
+                <th>UDISE 2025-26</th>
+                <th>Net Change (+/-)</th>
+                <th>Growth %</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${metrics.map(([lbl, v24, v25], i) => {
+                const d = v25 - v24;
+                const p = v24 > 0 ? ((d / v24) * 100).toFixed(1) : 'N/A';
+                const col = d > 0 ? '#15803d' : d < 0 ? '#b91c1c' : '#475569';
+                return `
+                  <tr>
+                    <td>${i + 1}</td>
+                    <td style="text-align:left; font-weight:800;">${lbl}</td>
+                    <td>${fmtIn(v24)}</td>
+                    <td style="font-weight:800; color:#0284c7;">${fmtIn(v25)}</td>
+                    <td style="font-weight:800; color:${col};">${d > 0 ? '+' : ''}${fmtIn(d)}</td>
+                    <td style="font-weight:800; color:${col};">${p === 'N/A' ? 'N/A' : (Number(p) > 0 ? '+' : '') + p + '%'}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(430px, 1fr)); gap:16px;">
+        <div class="section-box" style="padding:14px;">
+          <h4 style="margin:0 0 8px 0; color:#15803d; font-weight:800;"><i class="fa-solid fa-arrow-trend-up"></i> Top 10 Enrolment Gain Schools (2024-25 &rarr; 2025-26)</h4>
+          <table class="custom-table udise-pro-table" style="width:100%;">
+            <thead><tr><th>School Name</th><th>CRC</th><th>24-25</th><th>25-26</th><th>Gain</th></tr></thead>
+            <tbody>
+              ${topGain.map(r => `<tr><td style="text-align:left;"><a href="javascript:void(0);" onclick="openUdiseMultiSchoolModal('${r.u}','${yearKey}')" style="font-weight:700; color:#034433;">${udiseEsc(r.n)}</a></td><td>${udiseEsc(r.crc)}</td><td>${r.enr24}</td><td>${r.enr25}</td><td style="color:#15803d; font-weight:800;">+${r.diff}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="section-box" style="padding:14px;">
+          <h4 style="margin:0 0 8px 0; color:#b91c1c; font-weight:800;"><i class="fa-solid fa-arrow-trend-down"></i> Top 10 Enrolment Decline Schools (2024-25 &rarr; 2025-26)</h4>
+          <table class="custom-table udise-pro-table" style="width:100%;">
+            <thead><tr><th>School Name</th><th>CRC</th><th>24-25</th><th>25-26</th><th>Change</th></tr></thead>
+            <tbody>
+              ${topDrop.map(r => `<tr><td style="text-align:left;"><a href="javascript:void(0);" onclick="openUdiseMultiSchoolModal('${r.u}','${yearKey}')" style="font-weight:700; color:#034433;">${udiseEsc(r.n)}</a></td><td>${udiseEsc(r.crc)}</td><td>${r.enr24}</td><td>${r.enr25}</td><td style="color:#b91c1c; font-weight:800;">${r.diff}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// =========================================================================
+// PANCHAYAT ADVANCEMENT INDEX 3.0 (PAI 3.0) — ALL 16 EDUCATION DATA POINTS
+// =========================================================================
+
+function getPai3Dataset() {
+  return window.udiseMultiyearData && window.udiseMultiyearData.pai ? window.udiseMultiyearData.pai : null;
+}
+
+function getFilteredPai3Context() {
+  const pai = getPai3Dataset();
+  if (!pai) return null;
+  const st = pai3State;
+  const q = String(st.search || '').trim().toLowerCase();
+
+  const schools = pai.schools.filter(s => {
+    if (st.locScope === 'RURAL' && !s.rural) return false;
+    if (st.locScope === 'URBAN' && s.rural) return false;
+    if (st.crc !== 'ALL' && s.crc !== st.crc) return false;
+    if (st.panch !== 'ALL' && s.panch !== st.panch) return false;
+    if (st.mgmt !== 'ALL' && s.mgmtLbl !== st.mgmt) return false;
+    if (st.gapFilter === 'PRI_ONLY' && !s.p15) return false;
+    if (st.gapFilter === 'GAP_PTR' && !(s.p15 && !s.p4)) return false;
+    if (st.gapFilter === 'GAP_CWSN' && !(s.p15 && !s.p5)) return false;
+    if (st.gapFilter === 'GAP_485' && !(s.p15 && !s.p8)) return false;
+    if (st.gapFilter === 'GAP_PG' && !(s.p15 && !s.p9)) return false;
+    if (st.gapFilter === 'COMPLIANT_100' && !(s.p15 && s.p4 && s.p5 && s.p8 && s.p9)) return false;
+    if (q) {
+      const hay = `${s.u} ${s.n} ${s.crc} ${s.panch} ${s.failReasons.join(' ')}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const aggregate = (field) => {
+    const map = {};
+    schools.forEach(s => {
+      const k = s[field] || 'Unknown';
+      if (!map[k]) {
+        map[k] = {
+          name: k, crcs: new Set(), rural: s.rural, totalSchools25: 0, totEnr25: 0, tch25: 0,
+          p4: 0, p5: 0, p5_any: 0, p6: 0, p7: 0, p8: 0, p9: 0, p10: 0, p11: 0,
+          p15: 0, p16: 0, p17: 0, p18: 0, p19: 0,
+          priB_25: 0, priG_25: 0, secB_25: 0, secG_25: 0, upB_25: 0, upG_25: 0,
+          ownBld25: 0, elect25: 0, water25: 0, sepT25: 0
+        };
+      }
+      const g = map[k];
+      g.crcs.add(s.crc);
+      if (s.active25) g.totalSchools25++;
+      g.totEnr25 += s.totEnr25;
+      g.tch25 += s.tch25;
+      ['p4', 'p5', 'p5_any', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p15', 'p16', 'p17', 'p18', 'p19', 'priB_25', 'priG_25', 'secB_25', 'secG_25', 'upB_25', 'upG_25', 'ownBld25', 'elect25', 'water25', 'sepT25'].forEach(f => g[f] += s[f]);
+    });
+    return Object.values(map).map(g => ({
+      ...g,
+      crcList: [...g.crcs].sort().join(', '),
+      p12: g.priB_25 > 0 ? +(g.priG_25 / g.priB_25).toFixed(3) : null,
+      p13: g.secB_25 > 0 ? +(g.secG_25 / g.secB_25).toFixed(3) : null,
+      p14: g.upB_25 > 0 ? +(g.upG_25 / g.upB_25).toFixed(3) : null,
+      readinessPct: g.p15 > 0 ? +(((g.p4 + g.p5 + g.p8 + g.p9) / (g.p15 * 4)) * 100).toFixed(1) : null,
+      tr5to6: g.p16 > 0 ? +((g.p6 / g.p16) * 100).toFixed(1) : null,
+      tr8to9: g.p17 > 0 ? +((g.p7 / g.p17) * 100).toFixed(1) : null
+    })).sort((a, b) => a.name.localeCompare(b.name));
+  };
+
+  const totals = {
+    totalSchools25: schools.filter(s => s.active25).length,
+    p4: 0, p5: 0, p5_any: 0, p6: 0, p7: 0, p8: 0, p9: 0, p10: 0, p11: 0, p15: 0, p16: 0, p17: 0, p18: 0, p19: 0,
+    priB_25: 0, priG_25: 0, secB_25: 0, secG_25: 0, upB_25: 0, upG_25: 0,
+    ownBld25: 0, elect25: 0, water25: 0, sepT25: 0
+  };
+  schools.forEach(s => {
+    ['p4', 'p5', 'p5_any', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p15', 'p16', 'p17', 'p18', 'p19', 'priB_25', 'priG_25', 'secB_25', 'secG_25', 'upB_25', 'upG_25', 'ownBld25', 'elect25', 'water25', 'sepT25'].forEach(f => totals[f] += s[f]);
+  });
+  totals.p12 = totals.priB_25 > 0 ? +(totals.priG_25 / totals.priB_25).toFixed(3) : null;
+  totals.p13 = totals.secB_25 > 0 ? +(totals.secG_25 / totals.secB_25).toFixed(3) : null;
+  totals.p14 = totals.upB_25 > 0 ? +(totals.upG_25 / totals.upB_25).toFixed(3) : null;
+  totals.tr5to6 = totals.p16 > 0 ? +((totals.p6 / totals.p16) * 100).toFixed(1) : 0;
+  totals.tr8to9 = totals.p17 > 0 ? +((totals.p7 / totals.p17) * 100).toFixed(1) : 0;
+  totals.readinessPct = totals.p15 > 0 ? +(((totals.p4 + totals.p5 + totals.p8 + totals.p9) / (totals.p15 * 4)) * 100).toFixed(1) : 0;
+
+  return {
+    meta: pai.indicators,
+    allSchools: pai.schools,
+    schools,
+    panchayats: aggregate('panch'),
+    crcs: aggregate('crc'),
+    totals
+  };
+}
+
+function setPai3Filter(field, val) {
+  pai3State[field] = val;
+  renderPai3ModuleView();
+}
+
+function resetPai3Filters() {
+  const keepSub = pai3State.subView;
+  pai3State = {
+    subView: keepSub || 'panchayat', locScope: 'ALL', crc: 'ALL', panch: 'ALL',
+    mgmt: 'ALL', gapFilter: 'ALL', search: '', showRefCard: pai3State.showRefCard,
+    pivotRow: 'crc', pivotCol: 'mgmt', pivotMetric: 'p8'
+  };
+  renderPai3ModuleView();
+}
+
+function renderPai3ModuleView() {
+  const container = document.getElementById('moduleTabDedicatedContainer');
+  if (!container) return;
+  destroyUdiseMultiCharts();
+
+  const ctx = getFilteredPai3Context();
+  if (!ctx) {
+    container.innerHTML = `<div class="section-box" style="padding:30px; text-align:center;"><h3>Panchayat Advancement Index 3.0 data is not loaded.</h3></div>`;
+    return;
+  }
+
+  const st = pai3State;
+  const t = ctx.totals;
+  const allSch = ctx.allSchools;
+  const uniqCrcs = [...new Set(allSch.map(s => s.crc))].sort();
+  const uniqPanchs = [...new Set(allSch.filter(s => (st.crc === 'ALL' || s.crc === st.crc) && (st.locScope !== 'RURAL' || s.rural) && (st.locScope !== 'URBAN' || !s.rural)).map(s => s.panch))].sort();
+  const uniqMgmts = [...new Set(allSch.map(s => s.mgmtLbl))].sort();
+
+  const subViews = [
+    { id: 'panchayat', icon: 'fa-landmark', label: `Gram Panchayat-Wise (${ctx.panchayats.length})` },
+    { id: 'crc', icon: 'fa-sitemap', label: `CRC Cluster-Wise (${ctx.crcs.length})` },
+    { id: 'school', icon: 'fa-school-circle-check', label: `School-Wise Audit & Gaps (${ctx.schools.length})` },
+    { id: 'charts', icon: 'fa-chart-line', label: 'PAI Charts & Transition' },
+    { id: 'pivot', icon: 'fa-table-cells', label: 'PAI Pivot Matrix' }
+  ];
+
+  const getSummaryVal = (meta) => {
+    const val = t[meta.key];
+    return meta.type === 'ratio' ? (val !== null ? val.toFixed(3) : 'N/A') : fmtIn(val);
+  };
+
+  container.innerHTML = `
+    <div style="background:linear-gradient(135deg,#002b49 0%,#034433 65%,#046c4e 100%); color:#fff; border-radius:14px; padding:18px 22px; margin-bottom:16px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; box-shadow:0 6px 20px rgba(0,43,73,0.22); border-bottom:4px solid #f97316;">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="background:#f97316; color:#fff; font-size:11px; font-weight:800; padding:3px 10px; border-radius:20px;">PANCHAYAT ADVANCEMENT INDEX 3.0</span>
+          <span style="background:rgba(255,255,255,0.16); color:#fff; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px;">EDUCATION DEPT — 16 OFFICIAL DATA POINTS (#4 TO #19)</span>
+        </div>
+        <h2 style="margin:6px 0 2px 0; font-size:22px; font-weight:800; color:#fff;">PAI 3.0 Block Monitor — Gram Panchayat, CRC &amp; School-Wise</h2>
+        <div style="font-size:12.5px; color:#d1fae5;">Cross-linked UDISE 2024-25 (Base Cohort: Std 5 &amp; Std 8) + UDISE 2025-26 (Current Admissions, PTR, Infra, CWSN Toilet, Playground &amp; GPI)</div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <button class="btn" onclick="setPai3Filter('showRefCard', ${!st.showRefCard})" style="background:rgba(255,255,255,0.16); color:#fff; font-weight:700; padding:8px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.3); cursor:pointer; font-size:12px;">
+          <i class="fa-solid fa-list-check"></i> ${st.showRefCard ? 'Hide' : 'Show'} 16 Points Key
+        </button>
+        <button class="btn" onclick="exportPai3Excel()" style="background:#16a34a; color:#fff; font-weight:800; padding:8px 16px; border-radius:8px; border:1px solid #86efac; cursor:pointer; font-size:12px;">
+          <i class="fa-solid fa-file-excel"></i> Download PAI 3.0 Complete Excel (.xlsx)
+        </button>
+        <button class="btn" onclick="exportPai3CSV()" style="background:#0284c7; color:#fff; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
+          <i class="fa-solid fa-file-csv"></i> CSV
+        </button>
+      </div>
+    </div>
+
+    <div class="cts-kpi-grid-4" style="margin-bottom:14px;">
+      <div class="cts-card" style="border-left:4px solid #034433; cursor:pointer;" onclick="setPai3Filter('gapFilter','PRI_ONLY'); setPai3Filter('subView','school');">
+        <div class="cts-card-title">#15 [383] PRIMARY SECTION SCHOOLS</div>
+        <div class="cts-card-val">${fmtIn(t.p15)} <span style="font-size:13px; color:#64748b;">/ ${t.totalSchools25} Sch</span></div>
+        <div class="cts-card-sub">Overall Readiness Score: <b style="color:#034433;">${t.readinessPct}%</b></div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #2563eb; cursor:pointer;" onclick="setPai3Filter('gapFilter','GAP_PTR'); setPai3Filter('subView','school');">
+        <div class="cts-card-title">#4 [1088] PRI SCHOOLS PTR &lt; 30</div>
+        <div class="cts-card-val" style="color:#2563eb;">${fmtIn(t.p4)} / ${t.p15}</div>
+        <div class="cts-card-sub">Compliant: <b>${t.p15 ? ((t.p4 / t.p15) * 100).toFixed(1) : 0}%</b> | <span style="color:#b91c1c;">Gap: <b>${t.p15 - t.p4}</b> (click)</span></div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #ea580c; cursor:pointer;" onclick="setPai3Filter('gapFilter','GAP_CWSN'); setPai3Filter('subView','school');">
+        <div class="cts-card-title">#5 [483] PRI CWSN TOILET FACILITY</div>
+        <div class="cts-card-val" style="color:#ea580c;">${fmtIn(t.p5)} / ${t.p15}</div>
+        <div class="cts-card-sub">Func: <b>${t.p15 ? ((t.p5 / t.p15) * 100).toFixed(1) : 0}%</b> | <span style="color:#b91c1c;">Missing: <b>${t.p15 - t.p5}</b> (click)</span></div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #16a34a; cursor:pointer;" onclick="setPai3Filter('gapFilter','GAP_485'); setPai3Filter('subView','school');">
+        <div class="cts-card-title">#8 [485] OWN BLDG &amp; BASIC INFRA</div>
+        <div class="cts-card-val" style="color:#16a34a;">${fmtIn(t.p8)} / ${t.p15}</div>
+        <div class="cts-card-sub">Compliant: <b>${t.p15 ? ((t.p8 / t.p15) * 100).toFixed(1) : 0}%</b> | <span style="color:#b91c1c;">Gap: <b>${t.p15 - t.p8}</b> (click)</span></div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #0891b2; cursor:pointer;" onclick="setPai3Filter('gapFilter','GAP_PG'); setPai3Filter('subView','school');">
+        <div class="cts-card-title">#9 [NEW] PLAYGROUND IN PRI SCH</div>
+        <div class="cts-card-val" style="color:#0891b2;">${fmtIn(t.p9)} / ${t.p15}</div>
+        <div class="cts-card-sub">Available: <b>${t.p15 ? ((t.p9 / t.p15) * 100).toFixed(1) : 0}%</b> | <span style="color:#b91c1c;">No PG: <b>${t.p15 - t.p9}</b> (click)</span></div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #7c3aed;">
+        <div class="cts-card-title">#6 [1056] &amp; #10 [713] STD 6 NEW ADM</div>
+        <div class="cts-card-val" style="color:#7c3aed;">${fmtIn(t.p6)} <span style="font-size:13px; color:#db2777;">(${fmtIn(t.p10)} G)</span></div>
+        <div class="cts-card-sub">#16 [1035] Std 5 PY: <b>${fmtIn(t.p16)}</b> (${fmtIn(t.p18)} G) &rarr; <b>${t.tr5to6}%</b></div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #be185d;">
+        <div class="cts-card-title">#7 [1057] &amp; #11 [715] STD 9 NEW ADM</div>
+        <div class="cts-card-val" style="color:#be185d;">${fmtIn(t.p7)} <span style="font-size:13px; color:#db2777;">(${fmtIn(t.p11)} G)</span></div>
+        <div class="cts-card-sub">#17 [1036] Std 8 PY: <b>${fmtIn(t.p17)}</b> (${fmtIn(t.p19)} G) &rarr; <b>${t.tr8to9}%</b></div>
+      </div>
+      <div class="cts-card" style="border-left:4px solid #0284c7;">
+        <div class="cts-card-title">#12–#14 GIRLS-TO-BOYS GPI RATIOS</div>
+        <div class="cts-card-val" style="font-size:19px; color:#0284c7;">Pri: ${t.p12 ?? '-'} | UP: ${t.p14 ?? '-'}</div>
+        <div class="cts-card-sub">Secondary [1060] GPI: <b>${t.p13 ?? 'N/A'}</b> (Ideal = 1.000)</div>
+      </div>
+    </div>
+
+    ${st.showRefCard ? `
+      <div class="section-box" style="padding:14px 16px; margin-bottom:14px; border:1px solid #cbd5e1; background:#f8fafc;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+          <h4 style="margin:0; font-size:14px; font-weight:800; color:#034433;">
+            <i class="fa-solid fa-clipboard-check" style="color:#f97316; margin-right:6px;"></i>
+            All 16 Education Department PAI 3.0 Data Points — Current Filtered Summary
+          </h4>
+          <span style="font-size:11px; color:#475569; font-weight:700;">Scope: ${st.locScope === 'RURAL' ? 'Rural Gram Panchayats Only' : st.locScope === 'URBAN' ? 'Urban Municipality Only' : 'All Block (Rural GPs + Urban ULB)'}</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(235px, 1fr)); gap:8px;">
+          ${ctx.meta.map(m => `
+            <div class="pai-ind-chip">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <span style="font-size:10.5px; font-weight:800; color:#f97316;">Point #${m.no} [${m.code}] &bull; ${m.level}</span>
+                <span style="font-size:14px; font-weight:800; color:#034433;">${getSummaryVal(m)}</span>
+              </div>
+              <div style="font-size:11px; color:#334155; font-weight:600; margin-top:3px; line-height:1.3;">${m.label}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="section-box" style="padding:14px 16px; margin-bottom:14px; border:1px solid #cbd5e1;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:10px; align-items:end;">
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">PAI Geographic Scope</label>
+          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="pai3State.panch='ALL'; setPai3Filter('locScope',this.value)">
+            <option value="ALL" ${st.locScope === 'ALL' ? 'selected' : ''}>All Areas (103 GPs + Urban)</option>
+            <option value="RURAL" ${st.locScope === 'RURAL' ? 'selected' : ''}>Rural Gram Panchayats Only</option>
+            <option value="URBAN" ${st.locScope === 'URBAN' ? 'selected' : ''}>Urban (Kadi Municipality)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">CRC Cluster</label>
+          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="pai3State.panch='ALL'; setPai3Filter('crc',this.value)">
+            <option value="ALL">-- All ${uniqCrcs.length} CRCs --</option>
+            ${uniqCrcs.map(c => `<option value="${udiseEsc(c)}" ${st.crc === c ? 'selected' : ''}>${udiseEsc(c)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">Gram Panchayat / ULB</label>
+          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setPai3Filter('panch',this.value)">
+            <option value="ALL">-- All ${uniqPanchs.length} Panchayats --</option>
+            ${uniqPanchs.map(p => `<option value="${udiseEsc(p)}" ${st.panch === p ? 'selected' : ''}>${udiseEsc(p)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">School Management</label>
+          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setPai3Filter('mgmt',this.value)">
+            <option value="ALL">-- All Managements --</option>
+            ${uniqMgmts.map(m => `<option value="${udiseEsc(m)}" ${st.mgmt === m ? 'selected' : ''}>${udiseEsc(m)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">Compliance / Gap Focus</label>
+          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setPai3Filter('gapFilter',this.value)">
+            <option value="ALL" ${st.gapFilter === 'ALL' ? 'selected' : ''}>All Schools (All Sections)</option>
+            <option value="PRI_ONLY" ${st.gapFilter === 'PRI_ONLY' ? 'selected' : ''}>Only Primary Section Schools [383]</option>
+            <option value="GAP_PTR" ${st.gapFilter === 'GAP_PTR' ? 'selected' : ''}>Gap: High PTR &ge; 30 [1088]</option>
+            <option value="GAP_CWSN" ${st.gapFilter === 'GAP_CWSN' ? 'selected' : ''}>Gap: Missing CWSN Toilet [483]</option>
+            <option value="GAP_485" ${st.gapFilter === 'GAP_485' ? 'selected' : ''}>Gap: Failing Own Bldg/Basic [485]</option>
+            <option value="GAP_PG" ${st.gapFilter === 'GAP_PG' ? 'selected' : ''}>Gap: Missing Playground [NEW]</option>
+            <option value="COMPLIANT_100" ${st.gapFilter === 'COMPLIANT_100' ? 'selected' : ''}>100% Compliant Primary Schools</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:6px; align-items:end;">
+          <div style="flex:1;">
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">Search School / Panchayat</label>
+            <input type="text" id="inpPai3Search" value="${udiseEsc(st.search)}" placeholder="DISE / GP / Gap..." style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px;" onkeydown="if(event.key==='Enter') setPai3Filter('search',this.value)" />
+          </div>
+          <button class="btn" onclick="setPai3Filter('search',document.getElementById('inpPai3Search').value)" style="background:#034433; color:#fff; padding:7px 10px; border-radius:7px; border:none; cursor:pointer; font-size:12px;"><i class="fa-solid fa-magnifying-glass"></i></button>
+          <button class="btn" onclick="resetPai3Filters()" style="background:#f1f5f9; color:#334155; padding:7px 10px; border-radius:7px; border:1px solid #cbd5e1; cursor:pointer; font-size:12px;" title="Reset Filters"><i class="fa-solid fa-rotate-left"></i></button>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1;">
+        ${subViews.map(v => `
+          <button class="medium-pill-filter ${st.subView === v.id ? 'active' : ''}" onclick="setPai3Filter('subView','${v.id}')">
+            <i class="fa-solid ${v.icon}"></i> ${v.label}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div id="pai3SubContent"></div>
+  `;
+
+  const subHost = document.getElementById('pai3SubContent');
+  if (st.subView === 'panchayat') renderPai3AggTable(subHost, ctx.panchayats, ctx.totals, 'panch', 'Gram Panchayat / ULB');
+  else if (st.subView === 'crc') renderPai3AggTable(subHost, ctx.crcs, ctx.totals, 'crc', 'CRC Cluster');
+  else if (st.subView === 'school') renderPai3SchoolAuditTable(subHost, ctx.schools, ctx.totals);
+  else if (st.subView === 'charts') renderPai3ChartsView(subHost, ctx);
+  else if (st.subView === 'pivot') renderPai3PivotView(subHost, ctx);
+}
+
+function renderPai3AggTable(host, aggRows, t, groupField, titleLabel) {
+  window._pai3Drill = (name) => {
+    pai3State[groupField] = name;
+    pai3State.subView = 'school';
+    renderPai3ModuleView();
+  };
+
+  host.innerHTML = `
+    <div class="section-box" style="padding:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:15px; font-weight:800; color:#034433;">
+          <i class="fa-solid fa-table-list" style="color:#f97316; margin-right:6px;"></i>
+          ${titleLabel}-Wise Panchayat Advancement Index 3.0 Master Matrix (All 16 Education Indicators #4–#19)
+        </h3>
+        <span style="font-size:11.5px; color:#475569; font-weight:600;">Click any ${titleLabel} row to audit individual Schools inside it</span>
+      </div>
+      <div style="overflow-x:auto; max-height:680px;">
+        <table id="tblPaiMain" class="custom-table udise-pro-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>${titleLabel}</th>
+              ${groupField === 'panch' ? '<th>Area</th><th>CRC Cluster</th>' : ''}
+              <th>All Sch</th>
+              <th title="#15 [383] Schools having Primary section">#15 Pri Sch [383]</th>
+              <th title="#4 [1088] Primary Schools with PTR < 30">#4 PTR&lt;30 [1088]</th>
+              <th title="#5 [483] Primary Schools with Functional CWSN Toilet">#5 CWSN Tlt [483]</th>
+              <th title="#8 [485] Own Building + Elec + Water + Sep Toilets">#8 Own+Basic [485]</th>
+              <th title="#9 [NEW] Primary Schools with Playground">#9 Playgrnd [NEW]</th>
+              <th>Pri Ready %</th>
+              <th title="#6 [1056] Newly Admitted in Std 6 (2025-26)">#6 Std6 New [1056]</th>
+              <th title="#10 [713] Newly Admitted Girls in Std 6 (2025-26)">#10 Std6 G [713]</th>
+              <th title="#16 [1035] Std 5 Enrolment PY (2024-25)">#16 Std5 PY [1035]</th>
+              <th title="#18 [1167] Std 5 Girls PY (2024-25)">#18 Std5G PY [1167]</th>
+              <th title="#7 [1057] Newly Admitted in Std 9 (2025-26)">#7 Std9 New [1057]</th>
+              <th title="#11 [715] Newly Admitted Girls in Std 9 (2025-26)">#11 Std9 G [715]</th>
+              <th title="#17 [1036] Std 8 Enrolment PY (2024-25)">#17 Std8 PY [1036]</th>
+              <th title="#19 [714] Std 8 Girls PY (2024-25)">#19 Std8G PY [714]</th>
+              <th title="#12 [1059] Girls-to-Boys GPI Primary (Std 1-5)">#12 GPI Pri [1059]</th>
+              <th title="#14 [1061] Girls-to-Boys GPI Upper Primary (Std 6-8)">#14 GPI UP [1061]</th>
+              <th title="#13 [1060] Girls-to-Boys GPI Secondary (Std 9-10)">#13 GPI Sec [1060]</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${aggRows.map((g, idx) => `
+              <tr style="cursor:pointer;" onclick="window._pai3Drill('${udiseEsc(g.name).replace(/'/g, "\\'")}')">
+                <td>${idx + 1}</td>
+                <td style="text-align:left; font-weight:800; color:#034433; text-decoration:underline; white-space:nowrap;">${udiseEsc(g.name)}</td>
+                ${groupField === 'panch' ? `<td><span class="${g.rural ? 'pai-badge-yes' : 'pai-badge-na'}">${g.rural ? 'GP Rural' : 'Urban ULB'}</span></td><td style="font-size:10.5px;">${udiseEsc(g.crcList)}</td>` : ''}
+                <td>${g.totalSchools25}</td>
+                <td style="font-weight:800;">${g.p15}</td>
+                <td>${g.p4}</td>
+                <td>${g.p5}</td>
+                <td>${g.p8}</td>
+                <td>${g.p9}</td>
+                <td><span class="${g.readinessPct === null ? 'pai-badge-na' : g.readinessPct >= 80 ? 'pai-badge-yes' : 'pai-badge-no'}">${g.readinessPct !== null ? g.readinessPct + '%' : 'N/A'}</span></td>
+                <td style="font-weight:700; color:#0284c7;">${fmtIn(g.p6)}</td>
+                <td>${fmtIn(g.p10)}</td>
+                <td>${fmtIn(g.p16)}</td>
+                <td>${fmtIn(g.p18)}</td>
+                <td style="font-weight:700; color:#7c3aed;">${fmtIn(g.p7)}</td>
+                <td>${fmtIn(g.p11)}</td>
+                <td>${fmtIn(g.p17)}</td>
+                <td>${fmtIn(g.p19)}</td>
+                <td><b>${g.p12 !== null ? g.p12.toFixed(3) : '-'}</b></td>
+                <td><b>${g.p14 !== null ? g.p14.toFixed(3) : '-'}</b></td>
+                <td><b>${g.p13 !== null ? g.p13.toFixed(3) : '-'}</b></td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="${groupField === 'panch' ? 4 : 2}" style="text-align:left;">GRAND TOTAL (${aggRows.length} ${titleLabel.toUpperCase()}S)</td>
+              <td>${fmtIn(t.totalSchools25)}</td>
+              <td>${fmtIn(t.p15)}</td>
+              <td>${fmtIn(t.p4)}</td>
+              <td>${fmtIn(t.p5)}</td>
+              <td>${fmtIn(t.p8)}</td>
+              <td>${fmtIn(t.p9)}</td>
+              <td>${t.readinessPct}%</td>
+              <td>${fmtIn(t.p6)}</td>
+              <td>${fmtIn(t.p10)}</td>
+              <td>${fmtIn(t.p16)}</td>
+              <td>${fmtIn(t.p18)}</td>
+              <td>${fmtIn(t.p7)}</td>
+              <td>${fmtIn(t.p11)}</td>
+              <td>${fmtIn(t.p17)}</td>
+              <td>${fmtIn(t.p19)}</td>
+              <td>${t.p12 !== null ? t.p12.toFixed(3) : '-'}</td>
+              <td>${t.p14 !== null ? t.p14.toFixed(3) : '-'}</td>
+              <td>${t.p13 !== null ? t.p13.toFixed(3) : '-'}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderPai3SchoolAuditTable(host, schools, t) {
+  const boolPill = (hasPri, ok) => !hasPri ? '<span class="pai-badge-na">N/A</span>' : ok ? '<span class="pai-badge-yes">Yes (1)</span>' : '<span class="pai-badge-no">No (0)</span>';
+  host.innerHTML = `
+    <div class="section-box" style="padding:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:15px; font-weight:800; color:#034433;">
+          <i class="fa-solid fa-magnifying-glass-chart" style="color:#f97316; margin-right:6px;"></i>
+          School-Wise PAI 3.0 Compliance &amp; Indicator Audit (${schools.length} Schools)
+        </h3>
+        <span style="font-size:11.5px; color:#475569; font-weight:600;">Click School Name to open full 2024-25 vs 2025-26 UDISE+ Dossier Modal</span>
+      </div>
+      <div style="overflow-x:auto; max-height:680px;">
+        <table id="tblPaiMain" class="custom-table udise-pro-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>UDISE Code</th>
+              <th>School Name</th>
+              <th>CRC Cluster</th>
+              <th>Gram Panchayat / ULB</th>
+              <th>Category</th>
+              <th>#15 Pri [383]</th>
+              <th>PTR (25-26)</th>
+              <th>#4 PTR&lt;30 [1088]</th>
+              <th>#5 CWSN Tlt [483]</th>
+              <th>#8 Own+Basic [485]</th>
+              <th>#9 Playgrnd [NEW]</th>
+              <th>#6/#10 Std6 New (G)</th>
+              <th>#16/#18 Std5 PY (G)</th>
+              <th>#7/#11 Std9 New (G)</th>
+              <th>#17/#19 Std8 PY (G)</th>
+              <th>GPI Pri / UP / Sec</th>
+              <th>Specific Action Gaps</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${schools.map((s, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td><code style="font-size:11px; color:#034433; font-weight:700;">${s.u}</code></td>
+                <td style="text-align:left; min-width:210px;">
+                  <a href="javascript:void(0);" onclick="openUdiseMultiSchoolModal('${s.u}','2025-26')" style="color:#034433; font-weight:800; text-decoration:underline;">${udiseEsc(s.n)}</a>
+                </td>
+                <td>${udiseEsc(s.crc)}</td>
+                <td style="text-align:left; font-weight:700;">${udiseEsc(s.panch)}</td>
+                <td style="font-size:10.5px;">${udiseEsc(s.catLbl)}</td>
+                <td>${s.p15 ? '<span class="pai-badge-yes">Pri (1)</span>' : '<span class="pai-badge-na">Non-Pri</span>'}</td>
+                <td><b>${s.ptr25}</b></td>
+                <td>${boolPill(s.p15, s.p4)}</td>
+                <td>${boolPill(s.p15, s.p5)}</td>
+                <td>${boolPill(s.p15, s.p8)}</td>
+                <td>${boolPill(s.p15, s.p9)}</td>
+                <td>${s.p6} <small style="color:#db2777;">(${s.p10}G)</small></td>
+                <td>${s.p16} <small style="color:#db2777;">(${s.p18}G)</small></td>
+                <td>${s.p7} <small style="color:#db2777;">(${s.p11}G)</small></td>
+                <td>${s.p17} <small style="color:#db2777;">(${s.p19}G)</small></td>
+                <td style="white-space:nowrap; font-size:11px;">${s.p12 ?? '-'} / ${s.p14 ?? '-'} / ${s.p13 ?? '-'}</td>
+                <td style="text-align:left; min-width:180px;">
+                  ${!s.p15 ? '<span class="pai-badge-na">Non-Primary Section</span>' : (s.failReasons.length === 0 ? '<span class="pai-badge-yes"><i class="fa-solid fa-check"></i> All 4 Pri Norms Met</span>' : s.failReasons.map(r => `<span class="pai-badge-no" style="margin:1px;">${udiseEsc(r)}</span>`).join(' '))}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="6" style="text-align:left;">GRAND TOTAL (${schools.length} SCHOOLS)</td>
+              <td>${t.p15}</td>
+              <td>-</td>
+              <td>${t.p4}</td>
+              <td>${t.p5}</td>
+              <td>${t.p8}</td>
+              <td>${t.p9}</td>
+              <td>${fmtIn(t.p6)} (${fmtIn(t.p10)}G)</td>
+              <td>${fmtIn(t.p16)} (${fmtIn(t.p18)}G)</td>
+              <td>${fmtIn(t.p7)} (${fmtIn(t.p11)}G)</td>
+              <td>${fmtIn(t.p17)} (${fmtIn(t.p19)}G)</td>
+              <td>${t.p12 ?? '-'} / ${t.p14 ?? '-'} / ${t.p13 ?? '-'}</td>
+              <td style="text-align:left;">Readiness: ${t.readinessPct}%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderPai3ChartsView(host, ctx) {
+  const t = ctx.totals;
+  const crcs = [...ctx.crcs].sort((a, b) => b.p15 - a.p15);
+
+  host.innerHTML = `
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(430px, 1fr)); gap:16px;">
+      <div class="pivot-card">
+        <h4 style="margin:0 0 10px 0; color:#034433; font-weight:800;"><i class="fa-solid fa-school-flag" style="color:#f97316;"></i> Primary School PAI Norms by CRC (#15, #4, #5, #8, #9)</h4>
+        <div style="height:320px;"><canvas id="chPai3Infra"></canvas></div>
+      </div>
+      <div class="pivot-card">
+        <h4 style="margin:0 0 10px 0; color:#034433; font-weight:800;"><i class="fa-solid fa-arrows-left-right" style="color:#0284c7;"></i> Cohort Transition: PY Std 5/8 vs CY Std 6/9 New Adm</h4>
+        <div style="height:320px;"><canvas id="chPai3Transition"></canvas></div>
+      </div>
+      <div class="pivot-card">
+        <h4 style="margin:0 0 10px 0; color:#034433; font-weight:800;"><i class="fa-solid fa-venus-mars" style="color:#db2777;"></i> Gender Parity Index (GPI) by CRC Cluster (#12, #14, #13)</h4>
+        <div style="height:320px;"><canvas id="chPai3Gpi"></canvas></div>
+      </div>
+      <div class="pivot-card">
+        <h4 style="margin:0 0 10px 0; color:#034433; font-weight:800;"><i class="fa-solid fa-triangle-exclamation" style="color:#dc2626;"></i> Primary School Gap Breakdown (Action Needed)</h4>
+        <div style="height:320px;"><canvas id="chPai3Gaps"></canvas></div>
+      </div>
+    </div>
+  `;
+
+  if (typeof Chart === 'undefined') return;
+
+  udiseMultiCharts.push(new Chart(document.getElementById('chPai3Infra'), {
+    type: 'bar',
+    data: {
+      labels: crcs.map(c => c.name),
+      datasets: [
+        { label: '#15 Pri Schools [383]', data: crcs.map(c => c.p15), backgroundColor: '#94a3b8' },
+        { label: '#8 Own+Basic [485]', data: crcs.map(c => c.p8), backgroundColor: '#16a34a' },
+        { label: '#4 PTR < 30 [1088]', data: crcs.map(c => c.p4), backgroundColor: '#2563eb' },
+        { label: '#9 Playground [NEW]', data: crcs.map(c => c.p9), backgroundColor: '#0891b2' },
+        { label: '#5 CWSN Toilet [483]', data: crcs.map(c => c.p5), backgroundColor: '#f97316' }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { font: { size: 9.5 } } } } }
+  }));
+
+  udiseMultiCharts.push(new Chart(document.getElementById('chPai3Transition'), {
+    type: 'bar',
+    data: {
+      labels: ['Std 5 -> 6 (Total)', 'Std 5 -> 6 (Girls)', 'Std 8 -> 9 (Total)', 'Std 8 -> 9 (Girls)'],
+      datasets: [
+        { label: '2024-25 Enrolment (Base #16-#19)', data: [t.p16, t.p18, t.p17, t.p19], backgroundColor: '#64748b', borderRadius: 5 },
+        { label: '2025-26 New Admissions (#6-#7, #10-#11)', data: [t.p6, t.p10, t.p7, t.p11], backgroundColor: '#046c4e', borderRadius: 5 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  }));
+
+  udiseMultiCharts.push(new Chart(document.getElementById('chPai3Gpi'), {
+    type: 'line',
+    data: {
+      labels: crcs.map(c => c.name),
+      datasets: [
+        { label: '#12 GPI Primary [1059]', data: crcs.map(c => c.p12), borderColor: '#0284c7', backgroundColor: '#0284c7', tension: 0.25 },
+        { label: '#14 GPI Upper Pri [1061]', data: crcs.map(c => c.p14), borderColor: '#16a34a', backgroundColor: '#16a34a', tension: 0.25 },
+        { label: '#13 GPI Secondary [1060]', data: crcs.map(c => c.p13), borderColor: '#f97316', backgroundColor: '#f97316', tension: 0.25 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { font: { size: 9.5 } } } } }
+  }));
+
+  const priOnly = ctx.schools.filter(s => s.p15);
+  const gapCounts = [
+    priOnly.filter(s => !s.p5).length,
+    priOnly.filter(s => !s.p4).length,
+    priOnly.filter(s => !s.p9).length,
+    priOnly.filter(s => !s.p8).length,
+    priOnly.filter(s => !s.ownBld25).length,
+    priOnly.filter(s => !s.sepT25).length
+  ];
+  udiseMultiCharts.push(new Chart(document.getElementById('chPai3Gaps'), {
+    type: 'bar',
+    data: {
+      labels: ['Missing Func CWSN Toilet [483]', 'High PTR >= 30 [1088]', 'No Playground [NEW]', 'Failing Own Bldg/Basic [485]', 'Non-Own Building (Rented/Rent-Free)', 'Missing Sep Functional B/G Toilet'],
+      datasets: [{ label: 'Primary Schools with Gap', data: gapCounts, backgroundColor: ['#ea580c', '#2563eb', '#0891b2', '#dc2626', '#7c3aed', '#b91c1c'], borderRadius: 5 }]
+    },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+  }));
+}
+
+function renderPai3PivotView(host, ctx) {
+  const st = pai3State;
+  const rows = ctx.schools;
+  const dimFields = {
+    crc: s => s.crc,
+    panch: s => s.panch,
+    mgmt: s => s.mgmtLbl,
+    cat: s => s.catLbl,
+    loc: s => s.rural ? 'Rural Gram Panchayat' : 'Urban (ULB)',
+    tier: s => !s.p15 ? 'Non-Primary' : (s.p4 + s.p5 + s.p8 + s.p9 === 4 ? '4/4 Ready (100%)' : `${s.p4 + s.p5 + s.p8 + s.p9}/4 Norms Met`)
+  };
+  const dimLabels = { crc: 'CRC Cluster', panch: 'Gram Panchayat / ULB', mgmt: 'School Management', cat: 'School Category', loc: 'Area Scope', tier: 'Primary Readiness Tier' };
+  const metricLabels = {
+    p15: '#15 Primary Section Schools [383]',
+    p4: '#4 Pri Schools PTR < 30 [1088]',
+    p5: '#5 Pri Schools CWSN Toilet [483]',
+    p8: '#8 Pri Own Bldg + Basic [485]',
+    p9: '#9 Pri Schools Playground [NEW]',
+    p6: '#6 Std 6 New Admissions [1056]',
+    p10: '#10 Std 6 New Girls [713]',
+    p7: '#7 Std 9 New Admissions [1057]',
+    p11: '#11 Std 9 New Girls [715]',
+    p16: '#16 Std 5 PY Enrolment [1035]',
+    p17: '#17 Std 8 PY Enrolment [1036]'
+  };
+
+  const rFn = dimFields[st.pivotRow] || dimFields.crc;
+  const cFn = dimFields[st.pivotCol] || dimFields.mgmt;
+  const mKey = st.pivotMetric || 'p8';
+  const colVals = [...new Set(rows.map(cFn))].sort();
+  const rowMap = {};
+  const colTotals = {};
+  colVals.forEach(c => colTotals[c] = 0);
+  let grandTotal = 0;
+
+  rows.forEach(s => {
+    const rk = rFn(s);
+    const ck = cFn(s);
+    const v = Number(s[mKey] || 0);
+    if (!rowMap[rk]) {
+      rowMap[rk] = { name: rk, cols: {}, total: 0 };
+      colVals.forEach(c => rowMap[rk].cols[c] = 0);
+    }
+    rowMap[rk].cols[ck] += v;
+    rowMap[rk].total += v;
+    colTotals[ck] += v;
+    grandTotal += v;
+  });
+
+  const pivotRows = Object.values(rowMap).sort((a, b) => b.total - a.total);
+  window._lastPai3PivotExport = { yearKey: 'PAI_3_0', rowTitle: dimLabels[st.pivotRow], colTitle: dimLabels[st.pivotCol], metricTitle: metricLabels[mKey], colVals, pivotRows, colTotals, grandTotal };
+
+  host.innerHTML = `
+    <div class="pivot-card">
+      <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:end; justify-content:space-between; margin-bottom:14px;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block;">Row Dimension</label>
+            <select style="padding:7px 10px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setPai3Filter('pivotRow',this.value)">
+              ${Object.entries(dimLabels).map(([k, l]) => `<option value="${k}" ${st.pivotRow === k ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block;">Column Dimension</label>
+            <select style="padding:7px 10px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setPai3Filter('pivotCol',this.value)">
+              ${Object.entries(dimLabels).map(([k, l]) => `<option value="${k}" ${st.pivotCol === k ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#475569; display:block;">PAI Data Point</label>
+            <select style="padding:7px 10px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setPai3Filter('pivotMetric',this.value)">
+              ${Object.entries(metricLabels).map(([k, l]) => `<option value="${k}" ${mKey === k ? 'selected' : ''}>${l}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <button class="btn" onclick="exportActivePivotXlsx(window._lastPai3PivotExport)" style="background:#046c4e; color:#fff; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
+          <i class="fa-solid fa-file-excel"></i> Download PAI Pivot Excel
+        </button>
+      </div>
+      <div style="overflow-x:auto; max-height:600px;">
+        <table id="tblPaiPivot" class="custom-table udise-pro-table pivot-table-animated" style="width:100%;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>${dimLabels[st.pivotRow]}</th>
+              ${colVals.map(c => `<th>${udiseEsc(c)}</th>`).join('')}
+              <th>Row Total</th>
+              <th>Share %</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pivotRows.map((pr, idx) => {
+              const pct = grandTotal > 0 ? ((pr.total / grandTotal) * 100).toFixed(1) : '0.0';
+              return `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td style="text-align:left; font-weight:800; color:#034433;">${udiseEsc(pr.name)}</td>
+                  ${colVals.map(c => `<td>${fmtIn(pr.cols[c])}</td>`).join('')}
+                  <td style="font-weight:800; color:#0284c7;">${fmtIn(pr.total)}</td>
+                  <td style="min-width:110px;">
+                    <div style="font-weight:800; font-size:11px;">${pct}%</div>
+                    <div class="pivot-prog-wrap"><div class="pivot-prog-bar" style="width:${Math.min(100, Number(pct) * 2.5)}%;"></div></div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2" style="text-align:left;">GRAND TOTAL (${pivotRows.length} GROUPS)</td>
+              ${colVals.map(c => `<td>${fmtIn(colTotals[c])}</td>`).join('')}
+              <td>${fmtIn(grandTotal)}</td>
+              <td>100.0%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// =========================================================================
+// UNIFIED MULTI-YEAR SCHOOL PROFILE DOSSIER MODAL (2024-25 vs 2025-26)
+// =========================================================================
+
+function closeUdiseMultiSchoolModal() {
+  const m = document.getElementById('udiseMultiSchoolModal');
+  if (m) m.remove();
+}
+
+function openUdiseMultiSchoolModal(udiseCode, focusYear) {
+  closeUdiseMultiSchoolModal();
+  const s25 = getUdiseYearDataset('2025-26').find(x => x.u === udiseCode) || null;
+  const s24 = getUdiseYearDataset('2024-25').find(x => x.u === udiseCode) || null;
+  const s = (focusYear === '2024-25' && s24) ? s24 : (s25 || s24);
+  if (!s) return;
+
+  const gradeRows = ['Std 1', 'Std 2', 'Std 3', 'Std 4', 'Std 5', 'Std 6', 'Std 7', 'Std 8', 'Std 9', 'Std 10', 'Std 11', 'Std 12'].map((lbl, i) => {
+    const b24 = s24 ? s24.b[i] : 0, g24 = s24 ? s24.g[i] : 0, t24 = b24 + g24;
+    const b25 = s25 ? s25.b[i] : 0, g25 = s25 ? s25.g[i] : 0, t25 = b25 + g25;
+    if (!t24 && !t25) return '';
+    const d = t25 - t24;
+    return `<tr><td><b>${lbl}</b></td><td>${b24}</td><td>${g24}</td><td><b>${t24}</b></td><td>${b25}</td><td>${g25}</td><td style="font-weight:800; color:#0284c7;">${t25}</td><td style="font-weight:800; color:${d >= 0 ? '#15803d' : '#b91c1c'};">${d > 0 ? '+' : ''}${d}</td></tr>`;
+  }).filter(Boolean).join('');
+
+  const modal = document.createElement('div');
+  modal.id = 'udiseMultiSchoolModal';
+  modal.className = 'cts-pdf-modal-overlay';
+  modal.onclick = (e) => { if (e.target === modal) closeUdiseMultiSchoolModal(); };
+  modal.innerHTML = `
+    <div class="cts-pdf-modal-header" style="background:linear-gradient(135deg,#034433,#065f46); border-bottom:3px solid #f97316; max-width:950px;">
+      <div>
+        <div style="font-size:11px; color:#fed7aa; font-weight:800;">UDISE+ MULTI-YEAR SCHOOL DOSSIER | DISE: ${s.u}</div>
+        <h3 style="margin:2px 0 0 0; font-size:18px; font-weight:800; color:#fff;">${udiseEsc(s.n)}</h3>
+      </div>
+      <button onclick="closeUdiseMultiSchoolModal()" style="background:#dc2626; color:#fff; border:none; border-radius:8px; padding:7px 14px; font-weight:800; cursor:pointer;">Close</button>
+    </div>
+    <div class="cts-pdf-modal-body" style="max-width:950px;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #cbd5e1; margin-bottom:14px; font-size:12px;">
+        <div><b>CRC Cluster:</b> ${udiseEsc(s.crc)}</div>
+        <div><b>Gram Panchayat / ULB:</b> ${udiseEsc(s.panch)}</div>
+        <div><b>Management:</b> ${udiseEsc(s.mgmtLbl)}</div>
+        <div><b>Category:</b> ${udiseEsc(s.catLbl)}</div>
+        <div><b>Medium:</b> ${udiseEsc(s.med)} | <b>Estd:</b> ${udiseEsc(s.estd || '-')}</div>
+        <div><b>Headmaster:</b> ${udiseEsc(s.hm || '-')} (${udiseEsc(s.mob || '-')})</div>
+      </div>
+
+      <h4 style="margin:0 0 8px 0; color:#034433; font-weight:800;">Class-Wise Enrolment Trajectory (2024-25 vs 2025-26)</h4>
+      <div style="overflow-x:auto; margin-bottom:16px;">
+        <table class="custom-table udise-pro-table" style="width:100%;">
+          <thead>
+            <tr><th>Standard</th><th>24-25 B</th><th>24-25 G</th><th>24-25 Tot</th><th>25-26 B</th><th>25-26 G</th><th>25-26 Tot</th><th>YoY Diff</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Pre-Primary</td><td>${s24 ? s24.ppb : 0}</td><td>${s24 ? s24.ppg : 0}</td><td><b>${s24 ? s24.ppTot : 0}</b></td><td>${s25 ? s25.ppb : 0}</td><td>${s25 ? s25.ppg : 0}</td><td><b>${s25 ? s25.ppTot : 0}</b></td><td>${(s25 ? s25.ppTot : 0) - (s24 ? s24.ppTot : 0)}</td></tr>
+            ${gradeRows}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>STD 1-12 TOTAL</td>
+              <td>${s24 ? s24.totB : 0}</td><td>${s24 ? s24.totG : 0}</td><td>${s24 ? s24.totEnr : 0}</td>
+              <td>${s25 ? s25.totB : 0}</td><td>${s25 ? s25.totG : 0}</td><td>${s25 ? s25.totEnr : 0}</td>
+              <td>${(s25 ? s25.totEnr : 0) - (s24 ? s24.totEnr : 0)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <h4 style="margin:0 0 8px 0; color:#034433; font-weight:800;">Infrastructure, Teachers, ICT &amp; Finance Snapshot</h4>
+      <div style="overflow-x:auto;">
+        <table class="custom-table udise-pro-table" style="width:100%;">
+          <thead><tr><th>Parameter</th><th>UDISE 2024-25</th><th>UDISE 2025-26</th></tr></thead>
+          <tbody>
+            <tr><td style="text-align:left;"><b>Teachers / PTR</b></td><td>${s24 ? `${s24.tchTot} (PTR ${s24.ptr})` : 'N/A'}</td><td>${s25 ? `${s25.tchTot} (PTR ${s25.ptr})` : 'N/A'}</td></tr>
+            <tr><td style="text-align:left;"><b>Building Ownership</b></td><td>${s24 ? s24.bldLbl : 'N/A'}</td><td>${s25 ? s25.bldLbl : 'N/A'}</td></tr>
+            <tr><td style="text-align:left;"><b>Classrooms (Good Condition)</b></td><td>${s24 ? `${s24.clsUsed} (${s24.clsGood})` : 'N/A'}</td><td>${s25 ? `${s25.clsUsed} (${s25.clsGood})` : 'N/A'}</td></tr>
+            <tr><td style="text-align:left;"><b>Boys / Girls Func Toilets (Excl CWSN)</b></td><td>${s24 ? `B:${s24.ebFunc}/${s24.ebTot} | G:${s24.egFunc}/${s24.egTot}` : 'N/A'}</td><td>${s25 ? `B:${s25.ebFunc}/${s25.ebTot} | G:${s25.egFunc}/${s25.egTot}` : 'N/A'}</td></tr>
+            <tr><td style="text-align:left;"><b>CWSN Functional Toilets (B+G)</b></td><td>${s24 ? `${s24.cbFunc + s24.cgFunc} / ${s24.cbTot + s24.cgTot}` : 'N/A'}</td><td>${s25 ? `${s25.cbFunc + s25.cgFunc} / ${s25.cbTot + s25.cgTot}` : 'N/A'}</td></tr>
+            <tr><td style="text-align:left;"><b>Playground / Electricity / Water</b></td><td>${s24 ? `${s24.playground ? 'PG:Yes' : 'PG:No'} | ${s24.elect ? 'Elec:Yes' : 'No'} | ${s24.water ? 'Water:Yes' : 'No'}` : 'N/A'}</td><td>${s25 ? `${s25.playground ? 'PG:Yes' : 'PG:No'} | ${s25.elect ? 'Elec:Yes' : 'No'} | ${s25.water ? 'Water:Yes' : 'No'}` : 'N/A'}</td></tr>
+            <tr><td style="text-align:left;"><b>ICT Devices &amp; Internet</b></td><td>${s24 ? `${s24.ictDevTot} Dev | Net: ${s24.internet ? 'Yes' : 'No'}` : 'N/A'}</td><td>${s25 ? `${s25.ictDevTot} Dev | Net: ${s25.internet ? 'Yes' : 'No'}` : 'N/A'}</td></tr>
+            <tr><td style="text-align:left;"><b>Grants Received / Expended (INR)</b></td><td>${s24 ? `&#8377;${fmtIn(s24.grantRcvd)} / &#8377;${fmtIn(s24.grantExp)}` : 'N/A'}</td><td>${s25 ? `&#8377;${fmtIn(s25.grantRcvd)} / &#8377;${fmtIn(s25.grantExp)}` : 'N/A'}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
+// =========================================================================
+// FAST MULTI-SHEET EXCEL (.XLSX) & CSV EXPORTS
+// =========================================================================
+
+function appendAoaSheet(wb, name, aoa) {
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  if (typeof autoFitWorksheetCols === 'function') autoFitWorksheetCols(ws, aoa);
+  XLSX.utils.book_append_sheet(wb, ws, String(name).slice(0, 31));
+}
+
+function downloadAoaAsCsv(filename, aoa) {
+  let csv = '\uFEFF';
+  aoa.forEach(row => {
+    csv += row.map(c => `"${String(c === null || c === undefined ? '' : c).replace(/"/g, '""')}"`).join(',') + '\n';
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+function exportActivePivotXlsx(piv) {
+  if (!piv || typeof XLSX === 'undefined') return;
+  const wb = XLSX.utils.book_new();
+  const aoa = [
+    [`${piv.yearKey} PIVOT MATRIX — ${piv.metricTitle} (${piv.rowTitle} x ${piv.colTitle})`],
+    [],
+    ['Sr', piv.rowTitle, ...piv.colVals, 'Row Total', 'Share %'],
+    ...piv.pivotRows.map((pr, i) => [
+      i + 1, pr.name, ...piv.colVals.map(c => pr.cols[c]), pr.total,
+      piv.grandTotal > 0 ? +((pr.total / piv.grandTotal) * 100).toFixed(2) : 0
+    ]),
+    ['', 'GRAND TOTAL', ...piv.colVals.map(c => piv.colTotals[c]), piv.grandTotal, 100]
+  ];
+  appendAoaSheet(wb, 'Pivot Matrix', aoa);
+  XLSX.writeFile(wb, `Kadi_${piv.yearKey}_Pivot_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+function exportUdiseYearExcel(yearKey) {
+  if (typeof XLSX === 'undefined') return;
+  const rows = getFilteredUdiseYearSchools(yearKey);
+  const sum = summarizeUdiseYearSet(rows);
+  const panchAgg = aggregateUdiseYearRows(rows, 'panch');
+  const crcAgg = aggregateUdiseYearRows(rows, 'crc');
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: School-Wise Complete
+  const schHeader = [
+    'Sr', 'UDISE Code', 'School Name', 'CRC Cluster', 'Gram Panchayat / ULB', 'Area', 'Category', 'Management', 'Medium',
+    'Pre-Primary', 'Boys (1-12)', 'Girls (1-12)', 'Total (1-12)', 'Std 1-5', 'Std 6-8', 'Std 9-10', 'Std 11-12',
+    'Teachers', 'Regular Tch', 'PTR', 'Classrooms Used', 'Good Classrooms', 'Building Status', 'Own Bldg (Yes/No)',
+    'Pri Own+Basic [485]', 'Func CWSN Toilet', 'Playground', 'Electricity', 'Drinking Water', 'Library', 'Lib Books',
+    'ICT Devices', 'Internet', 'ICT Lab', 'Grants Received (INR)', 'Grants Expended (INR)'
+  ];
+  const schRows = rows.map((s, i) => [
+    i + 1, s.u, s.n, s.crc, s.panch, s.rural ? 'Rural' : 'Urban', s.catLbl, s.mgmtLbl, s.med,
+    s.ppTot, s.totB, s.totG, s.totEnr, s.priB + s.priG, s.upB + s.upG, s.secB + s.secG, s.hsB + s.hsG,
+    s.tchTot, s.tchReg, s.ptr, s.clsUsed, s.clsGood, s.bldLbl, s.ownBld ? 'Yes' : 'No',
+    (s.hasPri && s.ownBld && s.elect && s.water && s.sepToilets) ? 'Yes' : (s.hasPri ? 'No' : 'N/A'),
+    s.cwsnToiletFunc ? 'Yes' : 'No', s.playground ? 'Yes' : 'No', s.elect ? 'Yes' : 'No', s.water ? 'Yes' : 'No',
+    s.lib ? 'Yes' : 'No', s.libBooks, s.ictDevTot, s.internet ? 'Yes' : 'No', s.ictLab ? 'Yes' : 'No', s.grantRcvd, s.grantExp
+  ]);
+  schRows.push([
+    '', 'GRAND TOTAL', `${rows.length} Schools`, '', '', '', '', '', '',
+    sum.pp, sum.totB, sum.totG, sum.totEnr,
+    rows.reduce((a, x) => a + x.priB + x.priG, 0),
+    rows.reduce((a, x) => a + x.upB + x.upG, 0),
+    rows.reduce((a, x) => a + x.secB + x.secG, 0),
+    rows.reduce((a, x) => a + x.hsB + x.hsG, 0),
+    sum.tchTot, sum.tchReg, sum.ptr, sum.clsUsed, sum.clsGood, '', sum.ownBld, sum.basic485Pri, sum.cwsnFunc, sum.playground,
+    rows.filter(s => s.elect).length, rows.filter(s => s.water).length, sum.lib, sum.libBooks, sum.ictDev, sum.internet, sum.ictLab, sum.grantRcvd, sum.grantExp
+  ]);
+  appendAoaSheet(wb, 'School Wise Complete', [schHeader, ...schRows]);
+
+  // Sheet 2: Panchayat-Wise
+  const buildGroupSheet = (agg, label) => {
+    const hdr = ['Sr', label, 'CRC(s)', 'Area', 'Schools', 'Pri Schools', 'PP', 'Boys', 'Girls', 'Total 1-12', 'Std 1-5', 'Std 6-8', 'Std 9-10', 'Std 11-12', 'Teachers', 'Avg PTR', 'Classrooms', 'Own+Basic [485]', 'CWSN Tlt', 'Playground', 'ICT Devices', 'Grants Rcvd', 'Grants Exp'];
+    const body = agg.map((g, i) => [
+      i + 1, g.name, g.crcList, g.rural ? 'Rural GP' : 'Urban', g.schools, g.priSch, g.pp, g.totB, g.totG, g.totEnr,
+      g.priEnr, g.upEnr, g.secEnr, g.hsEnr, g.tchTot, g.ptr, g.clsUsed, g.ownBldBasic, g.cwsnToilet, g.playground, g.ictDevTot, g.grantRcvd, g.grantExp
+    ]);
+    body.push([
+      '', 'GRAND TOTAL', '', '', sum.schools, sum.priSch, sum.pp, sum.totB, sum.totG, sum.totEnr,
+      agg.reduce((a, x) => a + x.priEnr, 0), agg.reduce((a, x) => a + x.upEnr, 0), agg.reduce((a, x) => a + x.secEnr, 0), agg.reduce((a, x) => a + x.hsEnr, 0),
+      sum.tchTot, sum.ptr, sum.clsUsed, sum.basic485Pri, sum.cwsnFunc, sum.playground, sum.ictDev, sum.grantRcvd, sum.grantExp
+    ]);
+    return [hdr, ...body];
+  };
+  appendAoaSheet(wb, 'Gram Panchayat Wise', buildGroupSheet(panchAgg, 'Gram Panchayat / ULB'));
+  appendAoaSheet(wb, 'CRC Cluster Wise', buildGroupSheet(crcAgg, 'CRC Cluster'));
+
+  // Sheet 4: Class-wise Enrolment (PP + C1..C12)
+  const clsHdr = ['Sr', 'UDISE Code', 'School Name', 'CRC', 'Panchayat', 'PP', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10', 'C11', 'C12', 'Total 1-12'];
+  const clsBody = rows.map((s, i) => [
+    i + 1, s.u, s.n, s.crc, s.panch, s.ppTot,
+    ...s.b.map((bv, ci) => bv + s.g[ci]), s.totEnr
+  ]);
+  const clsTotRow = ['', 'GRAND TOTAL', '', '', '', sum.pp];
+  for (let ci = 0; ci < 12; ci++) clsTotRow.push(rows.reduce((a, s) => a + s.b[ci] + s.g[ci], 0));
+  clsTotRow.push(sum.totEnr);
+  clsBody.push(clsTotRow);
+  appendAoaSheet(wb, 'Class Wise Enrolment', [clsHdr, ...clsBody]);
+
+  XLSX.writeFile(wb, `UDISE_${yearKey}_Kadi_Block_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+function exportUdiseYearCSV(yearKey) {
+  const rows = getFilteredUdiseYearSchools(yearKey);
+  const sum = summarizeUdiseYearSet(rows);
+  const hdr = ['Sr', 'UDISE Code', 'School Name', 'CRC', 'Gram Panchayat', 'Category', 'Management', 'PP', 'Boys', 'Girls', 'Total 1-12', 'Teachers', 'PTR', 'Classrooms', 'Own Bldg', 'CWSN Func Toilet', 'Playground', 'Grants Rcvd'];
+  const aoa = [hdr, ...rows.map((s, i) => [i + 1, s.u, s.n, s.crc, s.panch, s.catLbl, s.mgmtLbl, s.ppTot, s.totB, s.totG, s.totEnr, s.tchTot, s.ptr, s.clsUsed, s.ownBld ? 'Yes' : 'No', s.cwsnToiletFunc ? 'Yes' : 'No', s.playground ? 'Yes' : 'No', s.grantRcvd])];
+  aoa.push(['', 'GRAND TOTAL', `${rows.length} Schools`, '', '', '', '', sum.pp, sum.totB, sum.totG, sum.totEnr, sum.tchTot, sum.ptr, sum.clsUsed, sum.ownBld, sum.cwsnFunc, sum.playground, sum.grantRcvd]);
+  downloadAoaAsCsv(`UDISE_${yearKey}_Kadi_${new Date().toISOString().slice(0, 10)}.csv`, aoa);
+}
+
+function buildPai3AoaRows(list, t, labelCol) {
+  const hdr = [
+    'Sr', labelCol, 'Area', 'CRC Cluster(s)', 'All Schools',
+    '#15 Pri Sec Sch [383]', '#4 Pri PTR < 30 [1088]', '#5 Pri CWSN Toilet [483]',
+    '#8 Own Bldg+Basic [485]', '#9 Playground [NEW]', 'Readiness %',
+    '#6 Std 6 New Adm [1056]', '#10 Std 6 New Girls [713]', '#16 Std 5 PY Enr [1035]', '#18 Std 5 PY Girls [1167]',
+    '#7 Std 9 New Adm [1057]', '#11 Std 9 New Girls [715]', '#17 Std 8 PY Enr [1036]', '#19 Std 8 PY Girls [714]',
+    '#12 GPI Primary [1059]', '#14 GPI Upper Pri [1061]', '#13 GPI Secondary [1060]'
+  ];
+  const body = list.map((g, i) => [
+    i + 1, g.name, g.rural ? 'Rural GP' : 'Urban ULB', g.crcList || g.name, g.totalSchools25,
+    g.p15, g.p4, g.p5, g.p8, g.p9, g.readinessPct !== null ? g.readinessPct : '',
+    g.p6, g.p10, g.p16, g.p18, g.p7, g.p11, g.p17, g.p19,
+    g.p12 !== null ? g.p12 : '', g.p14 !== null ? g.p14 : '', g.p13 !== null ? g.p13 : ''
+  ]);
+  body.push([
+    '', 'GRAND TOTAL', '', '', t.totalSchools25,
+    t.p15, t.p4, t.p5, t.p8, t.p9, t.readinessPct,
+    t.p6, t.p10, t.p16, t.p18, t.p7, t.p11, t.p17, t.p19,
+    t.p12 ?? '', t.p14 ?? '', t.p13 ?? ''
+  ]);
+  return [hdr, ...body];
+}
+
+function exportPai3Excel() {
+  if (typeof XLSX === 'undefined') return;
+  const ctx = getFilteredPai3Context();
+  if (!ctx) return;
+  const t = ctx.totals;
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: 16 Indicators Block Executive Summary
+  const sumHdr = ['Point No', 'PAI Code', 'Education Level', 'Indicator Description', 'Filtered Value'];
+  const sumRows = ctx.meta.map(m => [
+    `#${m.no}`, `[${m.code}]`, m.level, m.label,
+    m.type === 'ratio' ? (t[m.key] !== null ? t[m.key] : 'N/A') : t[m.key]
+  ]);
+  appendAoaSheet(wb, '16 Indicators Summary', [sumHdr, ...sumRows]);
+
+  // Sheet 2: Gram Panchayat-Wise (All 16 Indicators)
+  appendAoaSheet(wb, 'Gram Panchayat Wise', buildPai3AoaRows(ctx.panchayats, t, 'Gram Panchayat / ULB'));
+
+  // Sheet 3: CRC Cluster-Wise
+  appendAoaSheet(wb, 'CRC Cluster Wise', buildPai3AoaRows(ctx.crcs, t, 'CRC Cluster'));
+
+  // Sheet 4: School-Wise Audit
+  const schHdr = [
+    'Sr', 'UDISE Code', 'School Name', 'CRC', 'Gram Panchayat / ULB', 'Area', 'Category', 'Management',
+    '#15 Pri Sch [383]', 'PTR (25-26)', '#4 PTR < 30 [1088]', '#5 CWSN Toilet [483]', '#8 Own+Basic [485]', '#9 Playground [NEW]',
+    '#6 Std6 New [1056]', '#10 Std6 G [713]', '#16 Std5 PY [1035]', '#18 Std5G PY [1167]',
+    '#7 Std9 New [1057]', '#11 Std9 G [715]', '#17 Std8 PY [1036]', '#19 Std8G PY [714]',
+    '#12 GPI Pri [1059]', '#14 GPI UP [1061]', '#13 GPI Sec [1060]', 'Specific Gaps'
+  ];
+  const schRows = ctx.schools.map((s, i) => [
+    i + 1, s.u, s.n, s.crc, s.panch, s.rural ? 'Rural GP' : 'Urban ULB', s.catLbl, s.mgmtLbl,
+    s.p15, s.ptr25, s.p15 ? s.p4 : 'N/A', s.p15 ? s.p5 : 'N/A', s.p15 ? s.p8 : 'N/A', s.p15 ? s.p9 : 'N/A',
+    s.p6, s.p10, s.p16, s.p18, s.p7, s.p11, s.p17, s.p19,
+    s.p12 ?? '', s.p14 ?? '', s.p13 ?? '', s.failReasons.join('; ') || (s.p15 ? 'All Met' : 'Non-Primary')
+  ]);
+  schRows.push([
+    '', 'GRAND TOTAL', `${ctx.schools.length} Schools`, '', '', '', '', '',
+    t.p15, '-', t.p4, t.p5, t.p8, t.p9, t.p6, t.p10, t.p16, t.p18, t.p7, t.p11, t.p17, t.p19,
+    t.p12 ?? '', t.p14 ?? '', t.p13 ?? '', ''
+  ]);
+  appendAoaSheet(wb, 'School Wise Audit', [schHdr, ...schRows]);
+
+  // Sheet 5: Priority Action Gaps (Primary schools missing >=1 norm)
+  const gapSchools = ctx.schools.filter(s => s.p15 && s.failReasons.length > 0);
+  const gapHdr = ['Sr', 'UDISE Code', 'School Name', 'CRC', 'Gram Panchayat', 'Management', 'PTR 25-26', 'CWSN Tlt [483]', 'Own+Basic [485]', 'Playground [NEW]', 'Gap Count', 'Actionable Gaps'];
+  const gapRows = gapSchools.map((s, i) => [
+    i + 1, s.u, s.n, s.crc, s.panch, s.mgmtLbl, s.ptr25, s.p5 ? 'Yes' : 'No', s.p8 ? 'Yes' : 'No', s.p9 ? 'Yes' : 'No',
+    s.failReasons.length, s.failReasons.join(' | ')
+  ]);
+  appendAoaSheet(wb, 'Priority Gap List', [gapHdr, ...gapRows]);
+
+  XLSX.writeFile(wb, `PAI_3_0_Kadi_Block_Complete_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+function exportPai3CSV() {
+  const ctx = getFilteredPai3Context();
+  if (!ctx) return;
+  const st = pai3State;
+  const aoa = st.subView === 'crc'
+    ? buildPai3AoaRows(ctx.crcs, ctx.totals, 'CRC Cluster')
+    : buildPai3AoaRows(ctx.panchayats, ctx.totals, 'Gram Panchayat / ULB');
+  downloadAoaAsCsv(`PAI_3_0_${st.subView}_Kadi_${new Date().toISOString().slice(0, 10)}.csv`, aoa);
 }
