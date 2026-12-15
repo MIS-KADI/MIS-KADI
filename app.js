@@ -11327,11 +11327,11 @@ function exportActiveTabCSV() {
     return;
   }
   if (activeTabName === "UDISE 2025-26") {
-    exportUdiseYearCSV("2025-26");
+    exportUdiseCompleteMasterCSV("2025-26");
     return;
   }
   if (activeTabName === "UDISE 2024-25") {
-    exportUdiseYearCSV("2024-25");
+    exportUdiseCompleteMasterCSV("2024-25");
     return;
   }
   if (activeTabName === "Panchayat Advancement Index 3.0") {
@@ -16600,8 +16600,8 @@ if (typeof window !== 'undefined') {
 let udiseMultiCharts = [];
 
 const udiseYearStates = {
-  '2025-26': { subView: 'school', loc: 'ALL', crc: 'ALL', panch: 'ALL', mgmt: 'ALL', cat: 'ALL', med: 'ALL', search: '', pivotRow: 'crc', pivotCol: 'mgmt', pivotMetric: 'enr' },
-  '2024-25': { subView: 'school', loc: 'ALL', crc: 'ALL', panch: 'ALL', mgmt: 'ALL', cat: 'ALL', med: 'ALL', search: '', pivotRow: 'crc', pivotCol: 'mgmt', pivotMetric: 'enr' }
+  '2025-26': { subView: 'school', loc: 'ALL', crc: 'ALL', panch: 'ALL', mgmt: 'ALL', cat: 'ALL', med: 'ALL', search: '', pivotRow: 'crc', pivotCol: 'mgmt', pivotMetric: 'enr', masterDomain: 'ALL_DOMAINS' },
+  '2024-25': { subView: 'school', loc: 'ALL', crc: 'ALL', panch: 'ALL', mgmt: 'ALL', cat: 'ALL', med: 'ALL', search: '', pivotRow: 'crc', pivotCol: 'mgmt', pivotMetric: 'enr', masterDomain: 'ALL_DOMAINS' }
 };
 
 let pai3State = {
@@ -16788,10 +16788,12 @@ function setUdiseYearFilter(yearKey, field, val) {
 
 function resetUdiseYearFilters(yearKey) {
   const keepSub = udiseYearStates[yearKey].subView;
+  const keepDom = udiseYearStates[yearKey].masterDomain || 'ALL_DOMAINS';
   udiseYearStates[yearKey] = {
     subView: keepSub || 'school', loc: 'ALL', crc: 'ALL', panch: 'ALL',
     mgmt: 'ALL', cat: 'ALL', med: 'ALL', search: '',
-    pivotRow: 'crc', pivotCol: 'mgmt', pivotMetric: 'enr'
+    pivotRow: 'crc', pivotCol: 'mgmt', pivotMetric: 'enr',
+    masterDomain: keepDom
   };
   renderUdiseYearModuleView(yearKey);
 }
@@ -16830,10 +16832,14 @@ function renderUdiseYearModuleView(yearKey) {
   const uniqCats = [...new Set(all.map(s => s.catLbl))].sort();
   const uniqMeds = [...new Set(all.map(s => s.med))].sort();
 
+  const masterAllObj = getUdiseCompleteMasterDataset(yearKey);
+  const masterColLbl = masterAllObj ? `${masterAllObj.colCount} Cols` : 'All 28 Files';
+
   const subViews = [
     { id: 'school', icon: 'fa-school', label: `School-Wise (${filtered.length})` },
     { id: 'panchayat', icon: 'fa-landmark', label: `Panchayat-Wise (${new Set(filtered.map(x => x.panch)).size})` },
     { id: 'crc', icon: 'fa-sitemap', label: `CRC Cluster-Wise (${new Set(filtered.map(x => x.crc)).size})` },
+    { id: 'masterAll', icon: 'fa-database', label: `Complete Master File (${masterColLbl})` },
     { id: 'charts', icon: 'fa-chart-column', label: 'Analytical Charts' },
     { id: 'pivot', icon: 'fa-table-cells', label: 'Pivot Matrix' },
     { id: 'yoy', icon: 'fa-code-compare', label: '2024-25 vs 2025-26 Report' }
@@ -16847,20 +16853,23 @@ function renderUdiseYearModuleView(yearKey) {
           <span style="background:rgba(255,255,255,0.16); color:#fff; font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px;">BLOCK: KADI (240402) | DIST: MAHESANA</span>
         </div>
         <h2 style="margin:6px 0 2px 0; font-size:22px; font-weight:800; color:#fff;">UDISE+ Comprehensive Block Analytics — AY ${yearKey}</h2>
-        <div style="font-size:12.5px; color:#d1fae5; font-weight:500;">Integrated from all 28 UDISE+ Excel registers: School Profile, Enrolment (PP–12), CWSN, Teachers, Classrooms, Toilets, Water, Playground, ICT & Grants</div>
+        <div style="font-size:12.5px; color:#d1fae5; font-weight:500;">Complete Master Integrated from ALL 28 UDISE+ Excel Files (${masterColLbl} + Individual Teacher Roster) — Zero Data Omitted</div>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-        <button class="btn" onclick="openModuleTab('UDISE ${otherYear}')" style="background:#ffffff; color:#034433; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
+        <button class="btn" onclick="openModuleTab('UDISE ${otherYear}')" style="background:#ffffff; color:#034433; font-weight:800; padding:8px 13px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
           <i class="fa-solid fa-repeat"></i> Switch to ${otherYear}
         </button>
-        <button class="btn" onclick="openModuleTab('Panchayat Advancement Index 3.0')" style="background:#fef3c7; color:#92400e; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
-          <i class="fa-solid fa-landmark"></i> Open PAI 3.0
+        <button class="btn" onclick="openModuleTab('Panchayat Advancement Index 3.0')" style="background:#fef3c7; color:#92400e; font-weight:800; padding:8px 13px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
+          <i class="fa-solid fa-landmark"></i> PAI 3.0
         </button>
-        <button class="btn" onclick="exportUdiseYearExcel('${yearKey}')" style="background:#16a34a; color:#fff; font-weight:800; padding:8px 15px; border-radius:8px; border:1px solid #86efac; cursor:pointer; font-size:12px;">
-          <i class="fa-solid fa-file-excel"></i> Download Complete Excel (.xlsx)
+        <button class="btn" onclick="exportUdiseCompleteMaster1Sheet('${yearKey}')" style="background:#f97316; color:#fff; font-weight:800; padding:8px 14px; border-radius:8px; border:1px solid #fed7aa; cursor:pointer; font-size:12px;" title="Single Excel sheet containing ALL ${masterColLbl} from all 28 files">
+          <i class="fa-solid fa-table"></i> Master Excel (1-Sheet All Data)
         </button>
-        <button class="btn" onclick="exportUdiseYearCSV('${yearKey}')" style="background:#0284c7; color:#fff; font-weight:800; padding:8px 14px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
-          <i class="fa-solid fa-file-csv"></i> CSV
+        <button class="btn" onclick="exportUdiseCompleteMasterWorkbook('${yearKey}')" style="background:#16a34a; color:#fff; font-weight:800; padding:8px 14px; border-radius:8px; border:1px solid #86efac; cursor:pointer; font-size:12px;" title="Complete Master Workbook with Sheet 1 All Cols + 16 Domain Sheets + Teacher Roster + Panchayat & CRC Summaries">
+          <i class="fa-solid fa-file-excel"></i> Full Workbook (All Sheets .xlsx)
+        </button>
+        <button class="btn" onclick="exportUdiseCompleteMasterCSV('${yearKey}')" style="background:#0284c7; color:#fff; font-weight:800; padding:8px 13px; border-radius:8px; border:none; cursor:pointer; font-size:12px;">
+          <i class="fa-solid fa-file-csv"></i> Master CSV
         </button>
       </div>
     </div>
@@ -16979,6 +16988,7 @@ function renderUdiseYearModuleView(yearKey) {
   if (st.subView === 'school') renderUdiseYearSchoolTable(subHost, yearKey, filtered, sum);
   else if (st.subView === 'panchayat') renderUdiseYearGroupTable(subHost, yearKey, filtered, 'panch', 'Gram Panchayat / ULB');
   else if (st.subView === 'crc') renderUdiseYearGroupTable(subHost, yearKey, filtered, 'crc', 'CRC Cluster');
+  else if (st.subView === 'masterAll') renderUdiseCompleteMasterView(subHost, yearKey, filtered);
   else if (st.subView === 'charts') renderUdiseYearChartsView(subHost, yearKey, filtered, sum);
   else if (st.subView === 'pivot') renderUdiseYearPivotView(subHost, yearKey, filtered);
   else if (st.subView === 'yoy') renderUdiseYearYoYView(subHost, yearKey, filtered);
@@ -18815,4 +18825,267 @@ function exportPai3IndicatorExcel(pointNo) {
   if (statusEl) {
     statusEl.innerHTML = `<span style="color:#15803d; font-weight:800;"><i class="fa-solid fa-circle-check"></i> Downloaded: ${udiseEsc(fname)} (${matchedSchools.length} Schools)</span>`;
   }
+}
+
+
+// =========================================================================
+// COMPLETE ALL-28-FILES MASTER FILE REGISTER & EXCEL EXPORTS (24-25 & 25-26)
+// =========================================================================
+
+function getUdiseCompleteMasterDataset(yearKey) {
+  if (yearKey === '2025-26' && window.udiseMasterAll2526) return window.udiseMasterAll2526;
+  if (yearKey === '2024-25' && window.udiseMasterAll2425) return window.udiseMasterAll2425;
+  return null;
+}
+
+function getFilteredMasterSlice(yearKey, filteredSchools) {
+  const m = getUdiseCompleteMasterDataset(yearKey);
+  if (!m) return null;
+  const uIdx = m.headers.indexOf('UDISE_Code');
+  const allowed = new Set((filteredSchools || []).map(s => s.u));
+  const rows = allowed.size > 0
+    ? m.rows.filter(r => allowed.has(String(r[uIdx] || '').trim()))
+    : m.rows;
+  return { m, rows, allowed };
+}
+
+function buildMasterAoaForIndices(m, rows, indices, bannerTitle) {
+  const hdr = ['Sr', ...indices.map(ci => m.headers[ci])];
+  const body = rows.map((r, idx) => [idx + 1, ...indices.map(ci => r[ci])]);
+  const gtRow = ['', `GRAND TOTAL (${rows.length} Schools)`];
+  for (let k = 1; k < indices.length; k++) {
+    const ci = indices[k];
+    if (m.isNumericCol[ci]) {
+      let sum = 0;
+      for (let ri = 0; ri < rows.length; ri++) {
+        const v = Number(rows[ri][ci]);
+        if (Number.isFinite(v)) sum += v;
+      }
+      gtRow.push(+sum.toFixed(2));
+    } else {
+      gtRow.push('');
+    }
+  }
+  const sheetRows = [];
+  if (bannerTitle) sheetRows.push([bannerTitle], []);
+  sheetRows.push(hdr, ...body, gtRow);
+  return { hdr, body, gtRow, sheetRows };
+}
+
+function renderUdiseCompleteMasterView(host, yearKey, filteredSchools) {
+  const slice = getFilteredMasterSlice(yearKey, filteredSchools);
+  if (!slice) {
+    host.innerHTML = `<div class="section-box" style="padding:24px; text-align:center;">Complete Master dataset for ${yearKey} is not loaded.</div>`;
+    return;
+  }
+  const { m, rows } = slice;
+  const st = udiseYearStates[yearKey];
+  if (!st.masterDomain || st.masterDomain === 'ALL_DOMAINS') {
+    st.masterDomain = m.groupNames[0];
+  }
+
+  // Always pin School Identifiers first (0:Academic_Year omitted since tab is already year, 1:UDISE_Code, 2:School_Name, 3:CRC, 4:Panchayat)
+  const pinnedCols = [1, 2, 3, 4];
+  let domainCols = [];
+  if (st.masterDomain === '__ALL_COLS__') {
+    domainCols = m.headers.map((_, ci) => ci);
+  } else {
+    const domSpecific = [];
+    m.colGroups.forEach((g, ci) => {
+      if (g === st.masterDomain && !pinnedCols.includes(ci)) domSpecific.push(ci);
+    });
+    domainCols = [...pinnedCols, ...domSpecific];
+  }
+
+  const domainCounts = {};
+  m.groupNames.forEach(g => { domainCounts[g] = 0; });
+  m.colGroups.forEach(g => { domainCounts[g] = (domainCounts[g] || 0) + 1; });
+
+  const tblData = buildMasterAoaForIndices(m, rows, domainCols, '');
+
+  host.innerHTML = `
+    <div class="section-box" style="padding:14px 16px; border:1px solid #cbd5e1;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+        <div>
+          <h3 style="margin:0; font-size:15.5px; font-weight:800; color:#034433;">
+            <i class="fa-solid fa-database" style="color:#f97316; margin-right:6px;"></i>
+            UDISE ${yearKey} Complete Master Register — All 28 Source Files (${m.colCount} Columns &bull; ${rows.length} Schools + ${m.teacherRoster ? m.teacherRoster.rows.length : 0} Teachers)
+          </h3>
+          <div style="font-size:11.5px; color:#475569; margin-top:2px;">Every single column across Profile, LGD, Visits, Building, Toilets, Water, Playground, Health, Labs, ICT, Safety, Grants, Std PP–12 Enrolment, Social/CWSN/MOI, Teachers, Non-Teaching &amp; PY-CY Comparison</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button class="btn" onclick="exportUdiseMasterDomainExcel('${yearKey}','${udiseEsc(st.masterDomain).replace(/'/g, "\\'")}')" style="background:#046c4e; color:#fff; font-weight:800; padding:7px 12px; border-radius:7px; border:none; cursor:pointer; font-size:11.5px;">
+            <i class="fa-solid fa-file-excel"></i> Download Active Section Excel
+          </button>
+          <button class="btn" onclick="exportUdiseCompleteMaster1Sheet('${yearKey}')" style="background:#f97316; color:#fff; font-weight:800; padding:7px 12px; border-radius:7px; border:none; cursor:pointer; font-size:11.5px;">
+            <i class="fa-solid fa-table"></i> 1-Sheet ALL ${m.colCount} Cols (.xlsx)
+          </button>
+          <button class="btn" onclick="exportUdiseCompleteMasterWorkbook('${yearKey}')" style="background:#16a34a; color:#fff; font-weight:800; padding:7px 12px; border-radius:7px; border:none; cursor:pointer; font-size:11.5px;">
+            <i class="fa-solid fa-layer-group"></i> Full 20-Sheet Master Workbook (.xlsx)
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; padding:10px; background:#f8fafc; border-radius:10px; border:1px solid #e2e8f0;">
+        ${m.groupNames.map((g, i) => `
+          <button class="medium-pill-filter ${st.masterDomain === g ? 'active' : ''}" style="font-size:11px; padding:4px 10px;" onclick="setUdiseYearFilter('${yearKey}','masterDomain','${udiseEsc(g).replace(/'/g, "\\'")}')">
+            ${i + 1}. ${udiseEsc(g)} <span style="opacity:0.8;">(${domainCounts[g]})</span>
+          </button>
+        `).join('')}
+        <button class="medium-pill-filter ${st.masterDomain === '__ALL_COLS__' ? 'active' : ''}" style="font-size:11px; padding:4px 10px; border-color:#f97316;" onclick="setUdiseYearFilter('${yearKey}','masterDomain','__ALL_COLS__')">
+          <i class="fa-solid fa-maximize"></i> View ALL ${m.colCount} Columns Together
+        </button>
+      </div>
+
+      <div style="overflow-x:auto; max-height:660px;">
+        <table id="tblUdiseMasterAll" class="custom-table udise-pro-table" style="width:100%;">
+          <thead>
+            <tr>
+              ${tblData.hdr.map(h => `<th>${udiseEsc(h.replace(/_/g, ' '))}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${tblData.body.map(r => `
+              <tr>
+                ${r.map((val, cPos) => {
+                  if (cPos === 1) return `<td><code style="font-size:11px; color:#034433; font-weight:700;">${udiseEsc(val)}</code></td>`;
+                  if (cPos === 2) return `<td style="text-align:left; font-weight:800; min-width:210px;"><a href="javascript:void(0);" onclick="openUdiseMultiSchoolModal('${udiseEsc(r[1])}','${yearKey}')" style="color:#034433; text-decoration:underline;">${udiseEsc(val)}</a></td>`;
+                  return `<td>${udiseEsc(val)}</td>`;
+                }).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              ${tblData.gtRow.map((v, i) => `<td ${i <= 1 ? 'style="text-align:left;"' : ''}>${typeof v === 'number' ? fmtIn(v) : udiseEsc(v)}</td>`).join('')}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function appendFastSheet(wb, name, aoa) {
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  if (aoa && aoa.length > 0) {
+    const hdrRow = aoa.find(r => r && r.length > 2) || aoa[0];
+    const nCols = hdrRow.length;
+    const widths = new Array(nCols).fill(10);
+    const sampleLimit = Math.min(aoa.length, 45);
+    for (let r = 0; r < sampleLimit; r++) {
+      const row = aoa[r] || [];
+      for (let c = 0; c < Math.min(nCols, row.length); c++) {
+        const len = String(row[c] === null || row[c] === undefined ? '' : row[c]).length;
+        if (len + 3 > widths[c]) widths[c] = Math.min(42, len + 3);
+      }
+    }
+    const last = aoa[aoa.length - 1] || [];
+    for (let c = 0; c < Math.min(nCols, last.length); c++) {
+      const len = String(last[c] === null || last[c] === undefined ? '' : last[c]).length;
+      if (len + 3 > widths[c]) widths[c] = Math.min(42, len + 3);
+    }
+    ws['!cols'] = widths.map(w => ({ wch: w }));
+  }
+  XLSX.utils.book_append_sheet(wb, ws, String(name).replace(/[\\/?*[\]:]/g, '_').slice(0, 31));
+}
+
+function exportUdiseMasterDomainExcel(yearKey, domainName) {
+  if (typeof XLSX === 'undefined') return;
+  const filtered = getFilteredUdiseYearSchools(yearKey);
+  const slice = getFilteredMasterSlice(yearKey, filtered);
+  if (!slice) return;
+  const { m, rows } = slice;
+  const pinned = [1, 2, 3, 4];
+  const indices = domainName === '__ALL_COLS__'
+    ? m.headers.map((_, i) => i)
+    : [...pinned, ...m.colGroups.map((g, i) => (g === domainName && !pinned.includes(i) ? i : -1)).filter(i => i >= 0)];
+  const tbl = buildMasterAoaForIndices(m, rows, indices, `UDISE ${yearKey} — ${domainName === '__ALL_COLS__' ? 'ALL COLUMNS' : domainName} (${rows.length} Schools)`);
+  const wb = XLSX.utils.book_new();
+  appendFastSheet(wb, domainName === '__ALL_COLS__' ? 'All_Fields_Master' : domainName, tbl.sheetRows);
+  const safe = String(domainName).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30);
+  XLSX.writeFile(wb, `UDISE_${yearKey}_${safe}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+function exportUdiseCompleteMaster1Sheet(yearKey) {
+  if (typeof XLSX === 'undefined') return;
+  const filtered = getFilteredUdiseYearSchools(yearKey);
+  const slice = getFilteredMasterSlice(yearKey, filtered);
+  if (!slice) return exportUdiseYearExcel(yearKey);
+  const { m, rows } = slice;
+  const allIndices = m.headers.map((_, i) => i);
+  const tbl = buildMasterAoaForIndices(m, rows, allIndices, `UDISE+ ${yearKey} COMPLETE MASTER FILE — ALL 28 SOURCE REGISTERS (${rows.length} Schools x ${m.colCount} Columns)`);
+  const wb = XLSX.utils.book_new();
+  appendFastSheet(wb, `Master_${yearKey}_All_${m.colCount}Cols`, tbl.sheetRows);
+  XLSX.writeFile(wb, `UDISE_${yearKey}_SINGLE_SHEET_COMPLETE_MASTER_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+function exportUdiseCompleteMasterWorkbook(yearKey) {
+  if (typeof XLSX === 'undefined') return;
+  const filtered = getFilteredUdiseYearSchools(yearKey);
+  const slice = getFilteredMasterSlice(yearKey, filtered);
+  if (!slice) return exportUdiseYearExcel(yearKey);
+  const { m, rows, allowed } = slice;
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Complete 1-Sheet All Columns (zero fields omitted!)
+  const allIndices = m.headers.map((_, i) => i);
+  const allTbl = buildMasterAoaForIndices(m, rows, allIndices, `UDISE+ ${yearKey} MASTER ALL ${m.colCount} COLUMNS (${rows.length} Schools)`);
+  appendFastSheet(wb, '0_All_Fields_Master', allTbl.sheetRows);
+
+  // Sheets 2..17: All 16 Thematic Domains cleanly organized (each with UDISE, School, CRC, Panchayat pinned)
+  const pinned = [1, 2, 3, 4];
+  m.groupNames.forEach((grp, idx) => {
+    const indices = idx === 0
+      ? m.colGroups.map((g, ci) => g === grp ? ci : -1).filter(ci => ci >= 0)
+      : [...pinned, ...m.colGroups.map((g, ci) => (g === grp && !pinned.includes(ci)) ? ci : -1).filter(ci => ci >= 0)];
+    const t = buildMasterAoaForIndices(m, rows, indices, `UDISE+ ${yearKey} — ${grp}`);
+    const sName = `${String(idx + 1).padStart(2, '0')}_${grp.replace(/[^a-zA-Z0-9]+/g, '_')}`;
+    appendFastSheet(wb, sName, t.sheetRows);
+  });
+
+  // Sheet 18: Individual Teacher Roster (all 47 teacher profile columns)
+  if (m.teacherRoster && m.teacherRoster.rows) {
+    const uCol = m.teacherRoster.headers.indexOf('UDISE_Code');
+    const tRows = allowed.size > 0
+      ? m.teacherRoster.rows.filter(tr => allowed.has(String(tr[uCol] || '').trim()))
+      : m.teacherRoster.rows;
+    appendFastSheet(wb, '17_Teacher_Profile_Roster', [
+      [`UDISE+ ${yearKey} INDIVIDUAL TEACHER PROFILE ROSTER (${tRows.length} Teachers)`],
+      [],
+      m.teacherRoster.headers,
+      ...tRows
+    ]);
+  }
+
+  // Sheets 19 & 20: Panchayat-Wise and CRC-Wise Aggregate Summaries
+  const sum = summarizeUdiseYearSet(filtered);
+  const panchAgg = aggregateUdiseYearRows(filtered, 'panch');
+  const crcAgg = aggregateUdiseYearRows(filtered, 'crc');
+  const buildAggAoa = (agg, label) => {
+    const hdr = ['Sr', label, 'CRC(s)', 'Area', 'Schools', 'Pri Schools', 'PP', 'Boys', 'Girls', 'Total 1-12', 'Std 1-5', 'Std 6-8', 'Std 9-10', 'Std 11-12', 'Teachers', 'Avg PTR', 'Classrooms', 'Own+Basic [485]', 'CWSN Tlt', 'Playground', 'ICT Devices', 'Grants Rcvd', 'Grants Exp'];
+    const body = agg.map((g, i) => [
+      i + 1, g.name, g.crcList, g.rural ? 'Rural GP' : 'Urban', g.schools, g.priSch, g.pp, g.totB, g.totG, g.totEnr,
+      g.priEnr, g.upEnr, g.secEnr, g.hsEnr, g.tchTot, g.ptr, g.clsUsed, g.ownBldBasic, g.cwsnToilet, g.playground, g.ictDevTot, g.grantRcvd, g.grantExp
+    ]);
+    body.push([
+      '', 'GRAND TOTAL', '', '', sum.schools, sum.priSch, sum.pp, sum.totB, sum.totG, sum.totEnr,
+      agg.reduce((a, x) => a + x.priEnr, 0), agg.reduce((a, x) => a + x.upEnr, 0), agg.reduce((a, x) => a + x.secEnr, 0), agg.reduce((a, x) => a + x.hsEnr, 0),
+      sum.tchTot, sum.ptr, sum.clsUsed, sum.basic485Pri, sum.cwsnFunc, sum.playground, sum.ictDev, sum.grantRcvd, sum.grantExp
+    ]);
+    return [hdr, ...body];
+  };
+  appendFastSheet(wb, '18_Panchayat_Summary', buildAggAoa(panchAgg, 'Gram Panchayat / ULB'));
+  appendFastSheet(wb, '19_CRC_Cluster_Summary', buildAggAoa(crcAgg, 'CRC Cluster'));
+
+  XLSX.writeFile(wb, `UDISE_${yearKey}_COMPLETE_20_SHEET_MASTER_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+function exportUdiseCompleteMasterCSV(yearKey) {
+  const filtered = getFilteredUdiseYearSchools(yearKey);
+  const slice = getFilteredMasterSlice(yearKey, filtered);
+  if (!slice) return exportUdiseYearCSV(yearKey);
+  const { m, rows } = slice;
+  const allTbl = buildMasterAoaForIndices(m, rows, m.headers.map((_, i) => i), '');
+  downloadAoaAsCsv(`UDISE_${yearKey}_COMPLETE_MASTER_${m.colCount}_Cols_${new Date().toISOString().slice(0, 10)}.csv`, [allTbl.hdr, ...allTbl.body, allTbl.gtRow]);
 }
