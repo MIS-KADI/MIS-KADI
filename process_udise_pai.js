@@ -233,6 +233,7 @@ function parseYearFolder(dir, yearLabel) {
       panchRaw = 'Daran';
     }
     const panch = panchRaw ? panchRaw : (ulbRaw ? `${ulbRaw} (Urban)` : `${cl.name} (Urban/Other)`);
+    const vilClean = vilRaw || (isRural && u === '24044100534' ? 'Daran' : '') || wardRaw || ulbRaw || '';
 
     const cat = cleanNum(r[gi['School_Category_Code']]);
     const mgmt = cleanNum(r[gi['School_Managment_Code']]);
@@ -423,7 +424,8 @@ function parseYearFolder(dir, yearLabel) {
       crcCode: cl.code,
       panch,
       panchRaw,
-      vil: vilRaw || wardRaw || ulbRaw || '',
+      vil: vilClean,
+      vilRaw,
       rural: isRural ? 1 : 0,
       cat,
       catLbl: CAT_LABELS[cat] || `Cat ${cat}`,
@@ -589,6 +591,7 @@ const paiSchools = allUdise.map(u => {
     n: base.n,
     crc: base.crc,
     panch: base.panch,
+    vil: base.vil,
     rural: base.rural,
     cat: base.cat,
     catLbl: base.catLbl,
@@ -641,6 +644,7 @@ function aggregatePai(groupByKey) {
         key: k,
         crcs: new Set(),
         panchs: new Set(),
+        vils: new Set(),
         rural: s.rural,
         totalSchools25: 0,
         totEnr25: 0,
@@ -655,6 +659,7 @@ function aggregatePai(groupByKey) {
     const g = groups[k];
     g.crcs.add(s.crc);
     g.panchs.add(s.panch);
+    if (s.vil) g.vils.add(s.vil);
     if (s.active25) g.totalSchools25++;
     g.totEnr25 += s.totEnr25;
     g.totEnr24 += s.totEnr24;
@@ -676,7 +681,10 @@ function aggregatePai(groupByKey) {
     return {
       name: g.key,
       crcList: [...g.crcs].sort().join(', '),
+      vilList: [...g.vils].sort().join(', '),
+      panchList: [...g.panchs].sort().join(', '),
       panchCount: g.panchs.size,
+      vilCount: g.vils.size,
       rural: g.rural,
       totalSchools25: g.totalSchools25,
       totEnr25: g.totEnr25,

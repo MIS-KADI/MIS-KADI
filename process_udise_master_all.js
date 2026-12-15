@@ -155,11 +155,14 @@ function buildCompleteMasterYear(yearKey) {
     const loc = num(r[lgdIdx['School_Location_Code']]) || 1;
     let panch = String(r[lgdIdx['LGD_Panchyat_Name']] || '').trim();
     const ulb = String(r[lgdIdx['LGD_ULB']] || '').trim();
+    const vilRaw = String(r[lgdIdx['LGD_Village_Name_&_Code']] || '').trim();
+    const wardRaw = String(r[lgdIdx['LGD_Ward']] || '').trim();
     if (!panch && loc === 1 && u === '24044100534') panch = 'Daran';
     if (!panch) panch = ulb ? `${ulb} (Urban)` : `${crc} (Urban/Other)`;
+    const vilClean = vilRaw || (loc === 1 && u === '24044100534' ? 'Daran' : '') || wardRaw || ulb || '';
     const cat = num(r[lgdIdx['School_Category_Code']]);
     const mgmt = num(r[lgdIdx['School_Managment_Code']]);
-    return { u, n, crc, panch, rural: loc === 1, cat, catLbl: CAT_LABELS[cat] || `Cat ${cat}`, mgmt, mgmtLbl: MGMT_LABELS[mgmt] || `Mgmt ${mgmt}` };
+    return { u, n, crc, panch, vilClean, rural: loc === 1, cat, catLbl: CAT_LABELS[cat] || `Cat ${cat}`, mgmt, mgmtLbl: MGMT_LABELS[mgmt] || `Mgmt ${mgmt}` };
   }).sort((a, b) => a.crc.localeCompare(b.crc) || a.panch.localeCompare(b.panch) || a.n.localeCompare(b.n));
 
   // Aggregate multi-row tables per UDISE Code
@@ -298,11 +301,12 @@ function buildCompleteMasterYear(yearKey) {
   addCol('Identity & Location (LGD)', 'School_Name', s => s.n);
   addCol('Identity & Location (LGD)', 'CRC_Cluster_Clean', s => s.crc);
   addCol('Identity & Location (LGD)', 'Gram_Panchayat_Clean', s => s.panch);
+  addCol('Identity & Location (LGD)', 'LGD_Village_Name_&_Code', s => s.vilClean);
   addCol('Identity & Location (LGD)', 'Area_Rural_Urban', s => s.rural ? 'Rural' : 'Urban');
   addCol('Identity & Location (LGD)', 'Category_Label', s => s.catLbl);
   addCol('Identity & Location (LGD)', 'Management_Label', s => s.mgmtLbl);
   masterLgd.hdr.forEach(h => {
-    if (!h || ['Academic_Year', 'UDISE_Code', 'School_Name'].includes(h)) return;
+    if (!h || ['Academic_Year', 'UDISE_Code', 'School_Name', 'LGD_Village_Name_&_Code'].includes(h)) return;
     addCol('Identity & Location (LGD)', h, s => mLgdM.get(s.u, h));
   });
   masterBasic.hdr.forEach(h => {

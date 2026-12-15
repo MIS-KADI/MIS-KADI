@@ -16609,6 +16609,7 @@ let pai3State = {
   locScope: 'ALL', // 'ALL' | 'RURAL' | 'URBAN'
   crc: 'ALL',
   panch: 'ALL',
+  vil: 'ALL',
   mgmt: 'ALL',
   gapFilter: 'ALL', // 'ALL' | 'PRI_ONLY' | 'GAP_PTR' | 'GAP_CWSN' | 'GAP_485' | 'GAP_PG' | 'COMPLIANT_100'
   search: '',
@@ -16679,6 +16680,7 @@ function aggregateUdiseYearRows(schools, keyField) {
         name: k,
         crcs: new Set(),
         panchs: new Set(),
+        vils: new Set(),
         rural: s.rural,
         schools: 0,
         ruralSch: 0,
@@ -16696,6 +16698,7 @@ function aggregateUdiseYearRows(schools, keyField) {
     const g = groups[k];
     g.crcs.add(s.crc);
     g.panchs.add(s.panch);
+    if (s.vil) g.vils.add(s.vil);
     g.schools++;
     if (s.rural) g.ruralSch++; else g.urbanSch++;
     if (s.hasPri) g.priSch++;
@@ -16728,6 +16731,7 @@ function aggregateUdiseYearRows(schools, keyField) {
   return Object.values(groups).map(g => ({
     ...g,
     crcList: [...g.crcs].sort().join(', '),
+    vilList: [...g.vils].sort().join(', '),
     panchCount: g.panchs.size,
     ptr: g.tchTot > 0 ? +(g.totEnr / g.tchTot).toFixed(1) : 0,
     scr: g.clsUsed > 0 ? +(g.totEnr / g.clsUsed).toFixed(1) : 0,
@@ -17013,6 +17017,7 @@ function renderUdiseYearSchoolTable(host, yearKey, rows, sum) {
               <th>School Name (Click Dossier)</th>
               <th>CRC Cluster</th>
               <th>Gram Panchayat / ULB</th>
+              <th>LGD_Village_Name_&amp;_Code</th>
               <th>Category</th>
               <th>Management</th>
               <th>Med</th>
@@ -17044,6 +17049,7 @@ function renderUdiseYearSchoolTable(host, yearKey, rows, sum) {
                 </td>
                 <td><span style="background:#f1f5f9; padding:2px 7px; border-radius:6px; font-size:10.5px; font-weight:800;">${udiseEsc(s.crc)}</span></td>
                 <td style="text-align:left; font-weight:700; color:${s.rural ? '#065f46' : '#0369a1'};">${udiseEsc(s.panch)}</td>
+                <td style="text-align:left; font-size:11px; color:#334155;">${udiseEsc(s.vil)}</td>
                 <td style="font-size:10.5px;">${udiseEsc(s.catLbl)}</td>
                 <td style="font-size:10.5px;">${udiseEsc(s.mgmtLbl)}</td>
                 <td>${udiseEsc(s.med)}</td>
@@ -17066,7 +17072,7 @@ function renderUdiseYearSchoolTable(host, yearKey, rows, sum) {
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="8" style="text-align:left;">GRAND TOTAL (${rows.length} SCHOOLS)</td>
+              <td colspan="9" style="text-align:left;">GRAND TOTAL (${rows.length} SCHOOLS)</td>
               <td>${fmtIn(sum.pp)}</td>
               <td>${fmtIn(sum.totB)}</td>
               <td>${fmtIn(sum.totG)}</td>
@@ -17114,7 +17120,7 @@ function renderUdiseYearGroupTable(host, yearKey, rows, groupField, titleLabel) 
             <tr>
               <th>#</th>
               <th>${titleLabel}</th>
-              ${groupField === 'panch' ? '<th>CRC Cluster(s)</th><th>Area</th>' : '<th>Panchayats</th>'}
+              ${groupField === 'panch' ? '<th>LGD_Village_Name_&amp;_Code</th><th>CRC Cluster(s)</th><th>Area</th>' : '<th>Panchayats</th><th>LGD Villages</th>'}
               <th>Schools</th>
               <th>Pri Sch</th>
               <th>PP</th>
@@ -17142,8 +17148,8 @@ function renderUdiseYearGroupTable(host, yearKey, rows, groupField, titleLabel) 
                 <td>${idx + 1}</td>
                 <td style="text-align:left; font-weight:800; color:#034433; text-decoration:underline;">${udiseEsc(g.name)}</td>
                 ${groupField === 'panch'
-                  ? `<td style="font-size:10.5px;">${udiseEsc(g.crcList)}</td><td><span class="${g.rural ? 'pai-badge-yes' : 'pai-badge-na'}">${g.rural ? 'Rural GP' : 'Urban ULB'}</span></td>`
-                  : `<td>${g.panchCount}</td>`}
+                  ? `<td style="text-align:left; font-size:10.5px; color:#334155;">${udiseEsc(g.vilList)}</td><td style="font-size:10.5px;">${udiseEsc(g.crcList)}</td><td><span class="${g.rural ? 'pai-badge-yes' : 'pai-badge-na'}">${g.rural ? 'Rural GP' : 'Urban ULB'}</span></td>`
+                  : `<td>${g.panchCount}</td><td>${g.vils ? g.vils.size : 0}</td>`}
                 <td><b>${g.schools}</b></td>
                 <td>${g.priSch}</td>
                 <td>${fmtIn(g.pp)}</td>
@@ -17168,7 +17174,7 @@ function renderUdiseYearGroupTable(host, yearKey, rows, groupField, titleLabel) 
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="${groupField === 'panch' ? 4 : 3}" style="text-align:left;">GRAND TOTAL (${agg.length} GROUPS)</td>
+              <td colspan="${groupField === 'panch' ? 5 : 4}" style="text-align:left;">GRAND TOTAL (${agg.length} GROUPS)</td>
               <td>${fmtIn(sum.schools)}</td>
               <td>${fmtIn(sum.priSch)}</td>
               <td>${fmtIn(sum.pp)}</td>
@@ -17530,6 +17536,7 @@ function getFilteredPai3Context() {
     if (st.locScope === 'URBAN' && s.rural) return false;
     if (st.crc !== 'ALL' && s.crc !== st.crc) return false;
     if (st.panch !== 'ALL' && s.panch !== st.panch) return false;
+    if (st.vil !== 'ALL' && s.vil !== st.vil) return false;
     if (st.mgmt !== 'ALL' && s.mgmtLbl !== st.mgmt) return false;
     if (st.gapFilter === 'PRI_ONLY' && !s.p15) return false;
     if (st.gapFilter === 'GAP_PTR' && !(s.p15 && !s.p4)) return false;
@@ -17538,7 +17545,7 @@ function getFilteredPai3Context() {
     if (st.gapFilter === 'GAP_PG' && !(s.p15 && !s.p9)) return false;
     if (st.gapFilter === 'COMPLIANT_100' && !(s.p15 && s.p4 && s.p5 && s.p8 && s.p9)) return false;
     if (q) {
-      const hay = `${s.u} ${s.n} ${s.crc} ${s.panch} ${s.failReasons.join(' ')}`.toLowerCase();
+      const hay = `${s.u} ${s.n} ${s.crc} ${s.panch} ${s.vil || ''} ${s.failReasons.join(' ')}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -17550,7 +17557,7 @@ function getFilteredPai3Context() {
       const k = s[field] || 'Unknown';
       if (!map[k]) {
         map[k] = {
-          name: k, crcs: new Set(), rural: s.rural, totalSchools25: 0, totEnr25: 0, tch25: 0,
+          name: k, crcs: new Set(), panchs: new Set(), vils: new Set(), rural: s.rural, totalSchools25: 0, totEnr25: 0, tch25: 0,
           p4: 0, p5: 0, p5_any: 0, p6: 0, p7: 0, p8: 0, p9: 0, p10: 0, p11: 0,
           p15: 0, p16: 0, p17: 0, p18: 0, p19: 0,
           priB_25: 0, priG_25: 0, secB_25: 0, secG_25: 0, upB_25: 0, upG_25: 0,
@@ -17559,6 +17566,8 @@ function getFilteredPai3Context() {
       }
       const g = map[k];
       g.crcs.add(s.crc);
+      g.panchs.add(s.panch);
+      if (s.vil) g.vils.add(s.vil);
       if (s.active25) g.totalSchools25++;
       g.totEnr25 += s.totEnr25;
       g.tch25 += s.tch25;
@@ -17567,6 +17576,8 @@ function getFilteredPai3Context() {
     return Object.values(map).map(g => ({
       ...g,
       crcList: [...g.crcs].sort().join(', '),
+      panchList: [...g.panchs].sort().join(', '),
+      vilList: [...g.vils].sort().join(', '),
       p12: g.priB_25 > 0 ? +(g.priG_25 / g.priB_25).toFixed(3) : null,
       p13: g.secB_25 > 0 ? +(g.secG_25 / g.secB_25).toFixed(3) : null,
       p14: g.upB_25 > 0 ? +(g.upG_25 / g.upB_25).toFixed(3) : null,
@@ -17597,6 +17608,7 @@ function getFilteredPai3Context() {
     allSchools: pai.schools,
     schools,
     panchayats: aggregate('panch'),
+    villages: aggregate('vil'),
     crcs: aggregate('crc'),
     totals
   };
@@ -17610,7 +17622,7 @@ function setPai3Filter(field, val) {
 function resetPai3Filters() {
   const keepSub = pai3State.subView;
   pai3State = {
-    subView: keepSub || 'panchayat', locScope: 'ALL', crc: 'ALL', panch: 'ALL',
+    subView: keepSub || 'panchayat', locScope: 'ALL', crc: 'ALL', panch: 'ALL', vil: 'ALL',
     mgmt: 'ALL', gapFilter: 'ALL', search: '', showRefCard: pai3State.showRefCard,
     pivotRow: 'crc', pivotCol: 'mgmt', pivotMetric: 'p8'
   };
@@ -17633,10 +17645,12 @@ function renderPai3ModuleView() {
   const allSch = ctx.allSchools;
   const uniqCrcs = [...new Set(allSch.map(s => s.crc))].sort();
   const uniqPanchs = [...new Set(allSch.filter(s => (st.crc === 'ALL' || s.crc === st.crc) && (st.locScope !== 'RURAL' || s.rural) && (st.locScope !== 'URBAN' || !s.rural)).map(s => s.panch))].sort();
+  const uniqVils = [...new Set(allSch.filter(s => (st.crc === 'ALL' || s.crc === st.crc) && (st.panch === 'ALL' || s.panch === st.panch) && (st.locScope !== 'RURAL' || s.rural) && (st.locScope !== 'URBAN' || !s.rural)).map(s => s.vil).filter(Boolean))].sort();
   const uniqMgmts = [...new Set(allSch.map(s => s.mgmtLbl))].sort();
 
   const subViews = [
     { id: 'panchayat', icon: 'fa-landmark', label: `Gram Panchayat-Wise (${ctx.panchayats.length})` },
+    { id: 'village', icon: 'fa-house-chimney', label: `LGD Village-Wise (${ctx.villages.length})` },
     { id: 'crc', icon: 'fa-sitemap', label: `CRC Cluster-Wise (${ctx.crcs.length})` },
     { id: 'school', icon: 'fa-school-circle-check', label: `School-Wise Audit & Gaps (${ctx.schools.length})` },
     { id: 'charts', icon: 'fa-chart-line', label: 'PAI Charts & Transition' },
@@ -17747,7 +17761,7 @@ function renderPai3ModuleView() {
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:10px; align-items:end;">
         <div>
           <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">PAI Geographic Scope</label>
-          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="pai3State.panch='ALL'; setPai3Filter('locScope',this.value)">
+          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="pai3State.panch='ALL'; pai3State.vil='ALL'; setPai3Filter('locScope',this.value)">
             <option value="ALL" ${st.locScope === 'ALL' ? 'selected' : ''}>All Areas (103 GPs + Urban)</option>
             <option value="RURAL" ${st.locScope === 'RURAL' ? 'selected' : ''}>Rural Gram Panchayats Only</option>
             <option value="URBAN" ${st.locScope === 'URBAN' ? 'selected' : ''}>Urban (Kadi Municipality)</option>
@@ -17755,16 +17769,23 @@ function renderPai3ModuleView() {
         </div>
         <div>
           <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">CRC Cluster</label>
-          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="pai3State.panch='ALL'; setPai3Filter('crc',this.value)">
+          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="pai3State.panch='ALL'; pai3State.vil='ALL'; setPai3Filter('crc',this.value)">
             <option value="ALL">-- All ${uniqCrcs.length} CRCs --</option>
             ${uniqCrcs.map(c => `<option value="${udiseEsc(c)}" ${st.crc === c ? 'selected' : ''}>${udiseEsc(c)}</option>`).join('')}
           </select>
         </div>
         <div>
           <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">Gram Panchayat / ULB</label>
-          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setPai3Filter('panch',this.value)">
+          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="pai3State.vil='ALL'; setPai3Filter('panch',this.value)">
             <option value="ALL">-- All ${uniqPanchs.length} Panchayats --</option>
             ${uniqPanchs.map(p => `<option value="${udiseEsc(p)}" ${st.panch === p ? 'selected' : ''}>${udiseEsc(p)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#475569; display:block; margin-bottom:4px;">LGD_Village_Name_&amp;_Code</label>
+          <select style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid #cbd5e1; font-size:12px; font-weight:700;" onchange="setPai3Filter('vil',this.value)">
+            <option value="ALL">-- All ${uniqVils.length} Villages --</option>
+            ${uniqVils.map(v => `<option value="${udiseEsc(v)}" ${st.vil === v ? 'selected' : ''}>${udiseEsc(v)}</option>`).join('')}
           </select>
         </div>
         <div>
@@ -17810,6 +17831,7 @@ function renderPai3ModuleView() {
 
   const subHost = document.getElementById('pai3SubContent');
   if (st.subView === 'panchayat') renderPai3AggTable(subHost, ctx.panchayats, ctx.totals, 'panch', 'Gram Panchayat / ULB');
+  else if (st.subView === 'village') renderPai3AggTable(subHost, ctx.villages, ctx.totals, 'vil', 'LGD_Village_Name_&_Code');
   else if (st.subView === 'crc') renderPai3AggTable(subHost, ctx.crcs, ctx.totals, 'crc', 'CRC Cluster');
   else if (st.subView === 'school') renderPai3SchoolAuditTable(subHost, ctx.schools, ctx.totals);
   else if (st.subView === 'charts') renderPai3ChartsView(subHost, ctx);
@@ -17838,7 +17860,7 @@ function renderPai3AggTable(host, aggRows, t, groupField, titleLabel) {
             <tr>
               <th>#</th>
               <th>${titleLabel}</th>
-              ${groupField === 'panch' ? '<th>Area</th><th>CRC Cluster</th>' : ''}
+              ${groupField === 'panch' ? '<th>LGD_Village_Name_&amp;_Code</th><th>Area</th><th>CRC Cluster</th>' : groupField === 'vil' ? '<th>Gram Panchayat / ULB</th><th>Area</th><th>CRC Cluster</th>' : '<th>Panchayats</th><th>LGD Villages</th>'}
               <th>All Sch</th>
               <th title="#15 [383] Schools having Primary section">#15 Pri Sch [383]</th>
               <th title="#4 [1088] Primary Schools with PTR < 30">#4 PTR&lt;30 [1088]</th>
@@ -17864,7 +17886,11 @@ function renderPai3AggTable(host, aggRows, t, groupField, titleLabel) {
               <tr style="cursor:pointer;" onclick="window._pai3Drill('${udiseEsc(g.name).replace(/'/g, "\\'")}')">
                 <td>${idx + 1}</td>
                 <td style="text-align:left; font-weight:800; color:#034433; text-decoration:underline; white-space:nowrap;">${udiseEsc(g.name)}</td>
-                ${groupField === 'panch' ? `<td><span class="${g.rural ? 'pai-badge-yes' : 'pai-badge-na'}">${g.rural ? 'GP Rural' : 'Urban ULB'}</span></td><td style="font-size:10.5px;">${udiseEsc(g.crcList)}</td>` : ''}
+                ${groupField === 'panch'
+                  ? `<td style="text-align:left; font-size:10.5px; color:#334155;">${udiseEsc(g.vilList)}</td><td><span class="${g.rural ? 'pai-badge-yes' : 'pai-badge-na'}">${g.rural ? 'GP Rural' : 'Urban ULB'}</span></td><td style="font-size:10.5px;">${udiseEsc(g.crcList)}</td>`
+                  : groupField === 'vil'
+                    ? `<td style="text-align:left; font-size:11px; font-weight:700; color:#065f46;">${udiseEsc(g.panchList)}</td><td><span class="${g.rural ? 'pai-badge-yes' : 'pai-badge-na'}">${g.rural ? 'GP Rural' : 'Urban ULB'}</span></td><td style="font-size:10.5px;">${udiseEsc(g.crcList)}</td>`
+                    : `<td>${g.panchs ? g.panchs.size : 0}</td><td>${g.vils ? g.vils.size : 0}</td>`}
                 <td>${g.totalSchools25}</td>
                 <td style="font-weight:800;">${g.p15}</td>
                 <td>${g.p4}</td>
@@ -17888,7 +17914,7 @@ function renderPai3AggTable(host, aggRows, t, groupField, titleLabel) {
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="${groupField === 'panch' ? 4 : 2}" style="text-align:left;">GRAND TOTAL (${aggRows.length} ${titleLabel.toUpperCase()}S)</td>
+              <td colspan="${groupField === 'panch' || groupField === 'vil' ? 5 : 4}" style="text-align:left;">GRAND TOTAL (${aggRows.length} ${titleLabel.toUpperCase()}S)</td>
               <td>${fmtIn(t.totalSchools25)}</td>
               <td>${fmtIn(t.p15)}</td>
               <td>${fmtIn(t.p4)}</td>
@@ -17935,6 +17961,7 @@ function renderPai3SchoolAuditTable(host, schools, t) {
               <th>School Name</th>
               <th>CRC Cluster</th>
               <th>Gram Panchayat / ULB</th>
+              <th>LGD_Village_Name_&amp;_Code</th>
               <th>Category</th>
               <th>#15 Pri [383]</th>
               <th>PTR (25-26)</th>
@@ -17960,6 +17987,7 @@ function renderPai3SchoolAuditTable(host, schools, t) {
                 </td>
                 <td>${udiseEsc(s.crc)}</td>
                 <td style="text-align:left; font-weight:700;">${udiseEsc(s.panch)}</td>
+                <td style="text-align:left; font-size:11px; color:#334155;">${udiseEsc(s.vil)}</td>
                 <td style="font-size:10.5px;">${udiseEsc(s.catLbl)}</td>
                 <td>${s.p15 ? '<span class="pai-badge-yes">Pri (1)</span>' : '<span class="pai-badge-na">Non-Pri</span>'}</td>
                 <td><b>${s.ptr25}</b></td>
@@ -17980,7 +18008,7 @@ function renderPai3SchoolAuditTable(host, schools, t) {
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="6" style="text-align:left;">GRAND TOTAL (${schools.length} SCHOOLS)</td>
+              <td colspan="7" style="text-align:left;">GRAND TOTAL (${schools.length} SCHOOLS)</td>
               <td>${t.p15}</td>
               <td>-</td>
               <td>${t.p4}</td>
@@ -18093,12 +18121,13 @@ function renderPai3PivotView(host, ctx) {
   const dimFields = {
     crc: s => s.crc,
     panch: s => s.panch,
+    vil: s => s.vil || 'Unassigned',
     mgmt: s => s.mgmtLbl,
     cat: s => s.catLbl,
     loc: s => s.rural ? 'Rural Gram Panchayat' : 'Urban (ULB)',
     tier: s => !s.p15 ? 'Non-Primary' : (s.p4 + s.p5 + s.p8 + s.p9 === 4 ? '4/4 Ready (100%)' : `${s.p4 + s.p5 + s.p8 + s.p9}/4 Norms Met`)
   };
-  const dimLabels = { crc: 'CRC Cluster', panch: 'Gram Panchayat / ULB', mgmt: 'School Management', cat: 'School Category', loc: 'Area Scope', tier: 'Primary Readiness Tier' };
+  const dimLabels = { crc: 'CRC Cluster', panch: 'Gram Panchayat / ULB', vil: 'LGD_Village_Name_&_Code', mgmt: 'School Management', cat: 'School Category', loc: 'Area Scope', tier: 'Primary Readiness Tier' };
   const metricLabels = {
     p15: '#15 Primary Section Schools [383]',
     p4: '#4 Pri Schools PTR < 30 [1088]',
@@ -18248,6 +18277,7 @@ function openUdiseMultiSchoolModal(udiseCode, focusYear) {
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; background:#f8fafc; padding:12px; border-radius:10px; border:1px solid #cbd5e1; margin-bottom:14px; font-size:12px;">
         <div><b>CRC Cluster:</b> ${udiseEsc(s.crc)}</div>
         <div><b>Gram Panchayat / ULB:</b> ${udiseEsc(s.panch)}</div>
+        <div><b>LGD_Village_Name_&amp;_Code:</b> ${udiseEsc(s.vil || '-')}</div>
         <div><b>Management:</b> ${udiseEsc(s.mgmtLbl)}</div>
         <div><b>Category:</b> ${udiseEsc(s.catLbl)}</div>
         <div><b>Medium:</b> ${udiseEsc(s.med)} | <b>Estd:</b> ${udiseEsc(s.estd || '-')}</div>
@@ -18347,14 +18377,14 @@ function exportUdiseYearExcel(yearKey) {
 
   // Sheet 1: School-Wise Complete
   const schHeader = [
-    'Sr', 'UDISE Code', 'School Name', 'CRC Cluster', 'Gram Panchayat / ULB', 'Area', 'Category', 'Management', 'Medium',
+    'Sr', 'UDISE Code', 'School Name', 'CRC Cluster', 'Gram Panchayat / ULB', 'LGD_Village_Name_&_Code', 'Area', 'Category', 'Management', 'Medium',
     'Pre-Primary', 'Boys (1-12)', 'Girls (1-12)', 'Total (1-12)', 'Std 1-5', 'Std 6-8', 'Std 9-10', 'Std 11-12',
     'Teachers', 'Regular Tch', 'PTR', 'Classrooms Used', 'Good Classrooms', 'Building Status', 'Own Bldg (Yes/No)',
     'Pri Own+Basic [485]', 'Func CWSN Toilet', 'Playground', 'Electricity', 'Drinking Water', 'Library', 'Lib Books',
     'ICT Devices', 'Internet', 'ICT Lab', 'Grants Received (INR)', 'Grants Expended (INR)'
   ];
   const schRows = rows.map((s, i) => [
-    i + 1, s.u, s.n, s.crc, s.panch, s.rural ? 'Rural' : 'Urban', s.catLbl, s.mgmtLbl, s.med,
+    i + 1, s.u, s.n, s.crc, s.panch, s.vil, s.rural ? 'Rural' : 'Urban', s.catLbl, s.mgmtLbl, s.med,
     s.ppTot, s.totB, s.totG, s.totEnr, s.priB + s.priG, s.upB + s.upG, s.secB + s.secG, s.hsB + s.hsG,
     s.tchTot, s.tchReg, s.ptr, s.clsUsed, s.clsGood, s.bldLbl, s.ownBld ? 'Yes' : 'No',
     (s.hasPri && s.ownBld && s.elect && s.water && s.sepToilets) ? 'Yes' : (s.hasPri ? 'No' : 'N/A'),
@@ -18362,7 +18392,7 @@ function exportUdiseYearExcel(yearKey) {
     s.lib ? 'Yes' : 'No', s.libBooks, s.ictDevTot, s.internet ? 'Yes' : 'No', s.ictLab ? 'Yes' : 'No', s.grantRcvd, s.grantExp
   ]);
   schRows.push([
-    '', 'GRAND TOTAL', `${rows.length} Schools`, '', '', '', '', '', '',
+    '', 'GRAND TOTAL', `${rows.length} Schools`, '', '', '', '', '', '', '',
     sum.pp, sum.totB, sum.totG, sum.totEnr,
     rows.reduce((a, x) => a + x.priB + x.priG, 0),
     rows.reduce((a, x) => a + x.upB + x.upG, 0),
@@ -18375,13 +18405,14 @@ function exportUdiseYearExcel(yearKey) {
 
   // Sheet 2: Panchayat-Wise
   const buildGroupSheet = (agg, label) => {
-    const hdr = ['Sr', label, 'CRC(s)', 'Area', 'Schools', 'Pri Schools', 'PP', 'Boys', 'Girls', 'Total 1-12', 'Std 1-5', 'Std 6-8', 'Std 9-10', 'Std 11-12', 'Teachers', 'Avg PTR', 'Classrooms', 'Own+Basic [485]', 'CWSN Tlt', 'Playground', 'ICT Devices', 'Grants Rcvd', 'Grants Exp'];
+    const isP = label.includes('Panchayat');
+    const hdr = ['Sr', label, isP ? 'LGD_Village_Name_&_Code' : 'Panchayat Count', 'CRC(s)', 'Area', 'Schools', 'Pri Schools', 'PP', 'Boys', 'Girls', 'Total 1-12', 'Std 1-5', 'Std 6-8', 'Std 9-10', 'Std 11-12', 'Teachers', 'Avg PTR', 'Classrooms', 'Own+Basic [485]', 'CWSN Tlt', 'Playground', 'ICT Devices', 'Grants Rcvd', 'Grants Exp'];
     const body = agg.map((g, i) => [
-      i + 1, g.name, g.crcList, g.rural ? 'Rural GP' : 'Urban', g.schools, g.priSch, g.pp, g.totB, g.totG, g.totEnr,
+      i + 1, g.name, isP ? g.vilList : g.panchCount, g.crcList, g.rural ? 'Rural GP' : 'Urban', g.schools, g.priSch, g.pp, g.totB, g.totG, g.totEnr,
       g.priEnr, g.upEnr, g.secEnr, g.hsEnr, g.tchTot, g.ptr, g.clsUsed, g.ownBldBasic, g.cwsnToilet, g.playground, g.ictDevTot, g.grantRcvd, g.grantExp
     ]);
     body.push([
-      '', 'GRAND TOTAL', '', '', sum.schools, sum.priSch, sum.pp, sum.totB, sum.totG, sum.totEnr,
+      '', 'GRAND TOTAL', '', '', '', sum.schools, sum.priSch, sum.pp, sum.totB, sum.totG, sum.totEnr,
       agg.reduce((a, x) => a + x.priEnr, 0), agg.reduce((a, x) => a + x.upEnr, 0), agg.reduce((a, x) => a + x.secEnr, 0), agg.reduce((a, x) => a + x.hsEnr, 0),
       sum.tchTot, sum.ptr, sum.clsUsed, sum.basic485Pri, sum.cwsnFunc, sum.playground, sum.ictDev, sum.grantRcvd, sum.grantExp
     ]);
@@ -18391,12 +18422,12 @@ function exportUdiseYearExcel(yearKey) {
   appendAoaSheet(wb, 'CRC Cluster Wise', buildGroupSheet(crcAgg, 'CRC Cluster'));
 
   // Sheet 4: Class-wise Enrolment (PP + C1..C12)
-  const clsHdr = ['Sr', 'UDISE Code', 'School Name', 'CRC', 'Panchayat', 'PP', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10', 'C11', 'C12', 'Total 1-12'];
+  const clsHdr = ['Sr', 'UDISE Code', 'School Name', 'CRC', 'Panchayat', 'LGD_Village_Name_&_Code', 'PP', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10', 'C11', 'C12', 'Total 1-12'];
   const clsBody = rows.map((s, i) => [
-    i + 1, s.u, s.n, s.crc, s.panch, s.ppTot,
+    i + 1, s.u, s.n, s.crc, s.panch, s.vil, s.ppTot,
     ...s.b.map((bv, ci) => bv + s.g[ci]), s.totEnr
   ]);
-  const clsTotRow = ['', 'GRAND TOTAL', '', '', '', sum.pp];
+  const clsTotRow = ['', 'GRAND TOTAL', '', '', '', '', sum.pp];
   for (let ci = 0; ci < 12; ci++) clsTotRow.push(rows.reduce((a, s) => a + s.b[ci] + s.g[ci], 0));
   clsTotRow.push(sum.totEnr);
   clsBody.push(clsTotRow);
@@ -18408,15 +18439,18 @@ function exportUdiseYearExcel(yearKey) {
 function exportUdiseYearCSV(yearKey) {
   const rows = getFilteredUdiseYearSchools(yearKey);
   const sum = summarizeUdiseYearSet(rows);
-  const hdr = ['Sr', 'UDISE Code', 'School Name', 'CRC', 'Gram Panchayat', 'Category', 'Management', 'PP', 'Boys', 'Girls', 'Total 1-12', 'Teachers', 'PTR', 'Classrooms', 'Own Bldg', 'CWSN Func Toilet', 'Playground', 'Grants Rcvd'];
-  const aoa = [hdr, ...rows.map((s, i) => [i + 1, s.u, s.n, s.crc, s.panch, s.catLbl, s.mgmtLbl, s.ppTot, s.totB, s.totG, s.totEnr, s.tchTot, s.ptr, s.clsUsed, s.ownBld ? 'Yes' : 'No', s.cwsnToiletFunc ? 'Yes' : 'No', s.playground ? 'Yes' : 'No', s.grantRcvd])];
-  aoa.push(['', 'GRAND TOTAL', `${rows.length} Schools`, '', '', '', '', sum.pp, sum.totB, sum.totG, sum.totEnr, sum.tchTot, sum.ptr, sum.clsUsed, sum.ownBld, sum.cwsnFunc, sum.playground, sum.grantRcvd]);
+  const hdr = ['Sr', 'UDISE Code', 'School Name', 'CRC', 'Gram Panchayat', 'LGD_Village_Name_&_Code', 'Category', 'Management', 'PP', 'Boys', 'Girls', 'Total 1-12', 'Teachers', 'PTR', 'Classrooms', 'Own Bldg', 'CWSN Func Toilet', 'Playground', 'Grants Rcvd'];
+  const aoa = [hdr, ...rows.map((s, i) => [i + 1, s.u, s.n, s.crc, s.panch, s.vil, s.catLbl, s.mgmtLbl, s.ppTot, s.totB, s.totG, s.totEnr, s.tchTot, s.ptr, s.clsUsed, s.ownBld ? 'Yes' : 'No', s.cwsnToiletFunc ? 'Yes' : 'No', s.playground ? 'Yes' : 'No', s.grantRcvd])];
+  aoa.push(['', 'GRAND TOTAL', `${rows.length} Schools`, '', '', '', '', '', sum.pp, sum.totB, sum.totG, sum.totEnr, sum.tchTot, sum.ptr, sum.clsUsed, sum.ownBld, sum.cwsnFunc, sum.playground, sum.grantRcvd]);
   downloadAoaAsCsv(`UDISE_${yearKey}_Kadi_${new Date().toISOString().slice(0, 10)}.csv`, aoa);
 }
 
 function buildPai3AoaRows(list, t, labelCol) {
+  const isPanch = labelCol.includes('Panchayat');
+  const isVil = labelCol.includes('Village');
+  const extraColHdr = isPanch ? 'LGD_Village_Name_&_Code' : (isVil ? 'Gram Panchayat / ULB' : 'LGD_Village_Name_&_Code (Count)');
   const hdr = [
-    'Sr', labelCol, 'Area', 'CRC Cluster(s)', 'All Schools',
+    'Sr', labelCol, extraColHdr, 'Area', 'CRC Cluster(s)', 'All Schools',
     '#15 Pri Sec Sch [383]', '#4 Pri PTR < 30 [1088]', '#5 Pri CWSN Toilet [483]',
     '#8 Own Bldg+Basic [485]', '#9 Playground [NEW]', 'Readiness %',
     '#6 Std 6 New Adm [1056]', '#10 Std 6 New Girls [713]', '#16 Std 5 PY Enr [1035]', '#18 Std 5 PY Girls [1167]',
@@ -18424,13 +18458,13 @@ function buildPai3AoaRows(list, t, labelCol) {
     '#12 GPI Primary [1059]', '#14 GPI Upper Pri [1061]', '#13 GPI Secondary [1060]'
   ];
   const body = list.map((g, i) => [
-    i + 1, g.name, g.rural ? 'Rural GP' : 'Urban ULB', g.crcList || g.name, g.totalSchools25,
+    i + 1, g.name, isPanch ? (g.vilList || '') : (isVil ? (g.panchList || '') : (g.vils ? g.vils.size : 0)), g.rural ? 'Rural GP' : 'Urban ULB', g.crcList || g.name, g.totalSchools25,
     g.p15, g.p4, g.p5, g.p8, g.p9, g.readinessPct !== null ? g.readinessPct : '',
     g.p6, g.p10, g.p16, g.p18, g.p7, g.p11, g.p17, g.p19,
     g.p12 !== null ? g.p12 : '', g.p14 !== null ? g.p14 : '', g.p13 !== null ? g.p13 : ''
   ]);
   body.push([
-    '', 'GRAND TOTAL', '', '', t.totalSchools25,
+    '', 'GRAND TOTAL', '', '', '', t.totalSchools25,
     t.p15, t.p4, t.p5, t.p8, t.p9, t.readinessPct,
     t.p6, t.p10, t.p16, t.p18, t.p7, t.p11, t.p17, t.p19,
     t.p12 ?? '', t.p14 ?? '', t.p13 ?? ''
@@ -18453,38 +18487,41 @@ function exportPai3Excel() {
   ]);
   appendAoaSheet(wb, '16 Indicators Summary', [sumHdr, ...sumRows]);
 
-  // Sheet 2: Gram Panchayat-Wise (All 16 Indicators)
+  // Sheet 2: Gram Panchayat-Wise (with LGD_Village_Name_&_Code list)
   appendAoaSheet(wb, 'Gram Panchayat Wise', buildPai3AoaRows(ctx.panchayats, t, 'Gram Panchayat / ULB'));
 
-  // Sheet 3: CRC Cluster-Wise
+  // Sheet 3: LGD Village-Wise (explicit LGD_Village_Name_&_Code breakdown)
+  appendAoaSheet(wb, 'LGD Village Wise', buildPai3AoaRows(ctx.villages, t, 'LGD_Village_Name_&_Code'));
+
+  // Sheet 4: CRC Cluster-Wise
   appendAoaSheet(wb, 'CRC Cluster Wise', buildPai3AoaRows(ctx.crcs, t, 'CRC Cluster'));
 
-  // Sheet 4: School-Wise Audit
+  // Sheet 5: School-Wise Audit
   const schHdr = [
-    'Sr', 'UDISE Code', 'School Name', 'CRC', 'Gram Panchayat / ULB', 'Area', 'Category', 'Management',
+    'Sr', 'UDISE Code', 'School Name', 'CRC', 'Gram Panchayat / ULB', 'LGD_Village_Name_&_Code', 'Area', 'Category', 'Management',
     '#15 Pri Sch [383]', 'PTR (25-26)', '#4 PTR < 30 [1088]', '#5 CWSN Toilet [483]', '#8 Own+Basic [485]', '#9 Playground [NEW]',
     '#6 Std6 New [1056]', '#10 Std6 G [713]', '#16 Std5 PY [1035]', '#18 Std5G PY [1167]',
     '#7 Std9 New [1057]', '#11 Std9 G [715]', '#17 Std8 PY [1036]', '#19 Std8G PY [714]',
     '#12 GPI Pri [1059]', '#14 GPI UP [1061]', '#13 GPI Sec [1060]', 'Specific Gaps'
   ];
   const schRows = ctx.schools.map((s, i) => [
-    i + 1, s.u, s.n, s.crc, s.panch, s.rural ? 'Rural GP' : 'Urban ULB', s.catLbl, s.mgmtLbl,
+    i + 1, s.u, s.n, s.crc, s.panch, s.vil || '', s.rural ? 'Rural GP' : 'Urban ULB', s.catLbl, s.mgmtLbl,
     s.p15, s.ptr25, s.p15 ? s.p4 : 'N/A', s.p15 ? s.p5 : 'N/A', s.p15 ? s.p8 : 'N/A', s.p15 ? s.p9 : 'N/A',
     s.p6, s.p10, s.p16, s.p18, s.p7, s.p11, s.p17, s.p19,
     s.p12 ?? '', s.p14 ?? '', s.p13 ?? '', s.failReasons.join('; ') || (s.p15 ? 'All Met' : 'Non-Primary')
   ]);
   schRows.push([
-    '', 'GRAND TOTAL', `${ctx.schools.length} Schools`, '', '', '', '', '',
+    '', 'GRAND TOTAL', `${ctx.schools.length} Schools`, '', '', '', '', '', '',
     t.p15, '-', t.p4, t.p5, t.p8, t.p9, t.p6, t.p10, t.p16, t.p18, t.p7, t.p11, t.p17, t.p19,
     t.p12 ?? '', t.p14 ?? '', t.p13 ?? '', ''
   ]);
   appendAoaSheet(wb, 'School Wise Audit', [schHdr, ...schRows]);
 
-  // Sheet 5: Priority Action Gaps (Primary schools missing >=1 norm)
+  // Sheet 6: Priority Action Gaps
   const gapSchools = ctx.schools.filter(s => s.p15 && s.failReasons.length > 0);
-  const gapHdr = ['Sr', 'UDISE Code', 'School Name', 'CRC', 'Gram Panchayat', 'Management', 'PTR 25-26', 'CWSN Tlt [483]', 'Own+Basic [485]', 'Playground [NEW]', 'Gap Count', 'Actionable Gaps'];
+  const gapHdr = ['Sr', 'UDISE Code', 'School Name', 'CRC', 'Gram Panchayat', 'LGD_Village_Name_&_Code', 'Management', 'PTR 25-26', 'CWSN Tlt [483]', 'Own+Basic [485]', 'Playground [NEW]', 'Gap Count', 'Actionable Gaps'];
   const gapRows = gapSchools.map((s, i) => [
-    i + 1, s.u, s.n, s.crc, s.panch, s.mgmtLbl, s.ptr25, s.p5 ? 'Yes' : 'No', s.p8 ? 'Yes' : 'No', s.p9 ? 'Yes' : 'No',
+    i + 1, s.u, s.n, s.crc, s.panch, s.vil || '', s.mgmtLbl, s.ptr25, s.p5 ? 'Yes' : 'No', s.p8 ? 'Yes' : 'No', s.p9 ? 'Yes' : 'No',
     s.failReasons.length, s.failReasons.join(' | ')
   ]);
   appendAoaSheet(wb, 'Priority Gap List', [gapHdr, ...gapRows]);
@@ -18498,7 +18535,9 @@ function exportPai3CSV() {
   const st = pai3State;
   const aoa = st.subView === 'crc'
     ? buildPai3AoaRows(ctx.crcs, ctx.totals, 'CRC Cluster')
-    : buildPai3AoaRows(ctx.panchayats, ctx.totals, 'Gram Panchayat / ULB');
+    : st.subView === 'village'
+      ? buildPai3AoaRows(ctx.villages, ctx.totals, 'LGD_Village_Name_&_Code')
+      : buildPai3AoaRows(ctx.panchayats, ctx.totals, 'Gram Panchayat / ULB');
   downloadAoaAsCsv(`PAI_3_0_${st.subView}_Kadi_${new Date().toISOString().slice(0, 10)}.csv`, aoa);
 }
 
@@ -18709,12 +18748,17 @@ function getPai3PointConfig(pointNo) {
 
 function buildClassWiseAggRows(items, groupField, metricLabel, metricFn, titleCol, metaLine) {
   const stdCols = ['Pre-Primary', 'Std 1', 'Std 2', 'Std 3', 'Std 4', 'Std 5', 'Std 6', 'Std 7', 'Std 8', 'Std 9', 'Std 10', 'Std 11', 'Std 12', 'Boys (1-12)', 'Girls (1-12)', 'Total Students (1-12)', 'Grand Total (Incl PP)'];
-  const hdr = ['Sr', titleCol, 'Area', 'CRC Cluster(s)', 'Schools', metricLabel, ...stdCols];
+  const isP = groupField === 'panch';
+  const isV = groupField === 'vil';
+  const subCol = isP ? 'LGD_Village_Name_&_Code' : (isV ? 'Gram Panchayat / ULB' : 'LGD_Village_Name_&_Code (Count)');
+  const hdr = ['Sr', titleCol, subCol, 'Area', 'CRC Cluster(s)', 'Schools', metricLabel, ...stdCols];
   const groups = {};
   items.forEach(item => {
     const k = item.p[groupField] || 'Unknown';
-    if (!groups[k]) groups[k] = { name: k, rural: item.p.rural, crcs: new Set(), arr: [] };
+    if (!groups[k]) groups[k] = { name: k, rural: item.p.rural, crcs: new Set(), vils: new Set(), panchs: new Set(), arr: [] };
     groups[k].crcs.add(item.p.crc);
+    if (item.p.vil) groups[k].vils.add(item.p.vil);
+    if (item.p.panch) groups[k].panchs.add(item.p.panch);
     groups[k].arr.push(item);
   });
 
@@ -18726,8 +18770,9 @@ function buildClassWiseAggRows(items, groupField, metricLabel, metricFn, titleCo
     const totB = sumYrField(g.arr, r => r.totB);
     const totG = sumYrField(g.arr, r => r.totG);
     const tot12 = totB + totG;
+    const subVal = isP ? [...g.vils].sort().join(', ') : (isV ? [...g.panchs].sort().join(', ') : g.vils.size);
     return [
-      idx + 1, g.name, g.rural ? 'Rural GP' : 'Urban ULB', [...g.crcs].sort().join(', '),
+      idx + 1, g.name, subVal, g.rural ? 'Rural GP' : 'Urban ULB', [...g.crcs].sort().join(', '),
       g.arr.length, metricFn(g.arr), pp, ...cls, totB, totG, tot12, pp + tot12
     ];
   });
@@ -18738,7 +18783,7 @@ function buildClassWiseAggRows(items, groupField, metricLabel, metricFn, titleCo
   const gtB = sumYrField(items, r => r.totB);
   const gtG = sumYrField(items, r => r.totG);
   const gt12 = gtB + gtG;
-  body.push(['', 'GRAND TOTAL', '', '', items.length, metricFn(items), gtPp, ...gtCls, gtB, gtG, gt12, gtPp + gt12]);
+  body.push(['', 'GRAND TOTAL', '', '', '', items.length, metricFn(items), gtPp, ...gtCls, gtB, gtG, gt12, gtPp + gt12]);
 
   return [[metaLine], [], hdr, ...body];
 }
@@ -18758,7 +18803,7 @@ function exportPai3IndicatorExcel(pointNo) {
   const buildSchoolSheetAoa = (schoolSubset, sheetBanner) => {
     const joined = schoolSubset.map(p => ({ p, yrRec: yrMap[p.u] || null }));
     const stdHdr = ['Pre-Primary', 'Std 1', 'Std 2', 'Std 3', 'Std 4', 'Std 5', 'Std 6', 'Std 7', 'Std 8', 'Std 9', 'Std 10', 'Std 11', 'Std 12', 'Boys (1-12)', 'Girls (1-12)', 'Total Students (1-12)', 'Grand Total (Incl PP)'];
-    const hdr = ['Sr', 'UDISE Code', 'School Name', 'CRC Name', 'Panchayat Name', 'Area', 'Category', 'Management', ...cfg.extraHeaders, ...stdHdr];
+    const hdr = ['Sr', 'UDISE Code', 'School Name', 'CRC Name', 'Panchayat Name', 'LGD_Village_Name_&_Code', 'Area', 'Category', 'Management', ...cfg.extraHeaders, ...stdHdr];
 
     const body = joined.map(({ p, yrRec }, idx) => {
       const pp = yrRec ? yrRec.ppTot : 0;
@@ -18768,7 +18813,7 @@ function exportPai3IndicatorExcel(pointNo) {
       const totG = yrRec ? yrRec.totG : 0;
       const tot12 = totB + totG;
       return [
-        idx + 1, p.u, p.n, p.crc, p.panch, p.rural ? 'Rural GP' : 'Urban ULB', p.catLbl, p.mgmtLbl,
+        idx + 1, p.u, p.n, p.crc, p.panch, p.vil || '', p.rural ? 'Rural GP' : 'Urban ULB', p.catLbl, p.mgmtLbl,
         ...cfg.extraVals(p, yrRec), pp, ...cls, totB, totG, tot12, pp + tot12
       ];
     });
@@ -18781,7 +18826,7 @@ function exportPai3IndicatorExcel(pointNo) {
     const gtG = sumYrField(r => r.totG);
     const gt12 = gtB + gtG;
     body.push([
-      '', 'GRAND TOTAL', `${joined.length} Schools`, '', '', '', '', '',
+      '', 'GRAND TOTAL', `${joined.length} Schools`, '', '', '', '', '', '',
       ...cfg.extraTotals(joined), gtPp, ...gtCls, gtB, gtG, gt12, gtPp + gt12
     ]);
 
@@ -18792,7 +18837,7 @@ function exportPai3IndicatorExcel(pointNo) {
   const banner = `PAI 3.0 Point #${meta.no} [${meta.code}] — ${meta.label} (Class-Wise Enrolment AY ${cfg.year})`;
   const wb = XLSX.utils.book_new();
 
-  // Sheet 1: Matching Schools (School, CRC, Panchayat & Class-Wise Enrolment)
+  // Sheet 1: Matching Schools (School, CRC, Panchayat, LGD_Village_Name_&_Code & Class-Wise Enrolment)
   const s1 = buildSchoolSheetAoa(matchedSchools, banner);
   appendAoaSheet(wb, 'School Wise (Std 1-12)', s1.aoa);
 
@@ -18803,7 +18848,14 @@ function exportPai3IndicatorExcel(pointNo) {
     buildClassWiseAggRows(s1.joined, 'panch', cfg.groupMetricLabel, cfg.groupMetricVal, 'Panchayat Name', `${banner} — Panchayat Summary`)
   );
 
-  // Sheet 3: CRC Wise Summary (Std 1-12)
+  // Sheet 3: LGD Village Wise Summary (Std 1-12)
+  appendAoaSheet(
+    wb,
+    'Village Wise (Std 1-12)',
+    buildClassWiseAggRows(s1.joined, 'vil', cfg.groupMetricLabel, cfg.groupMetricVal, 'LGD_Village_Name_&_Code', `${banner} — LGD Village Summary`)
+  );
+
+  // Sheet 4: CRC Wise Summary (Std 1-12)
   appendAoaSheet(
     wb,
     'CRC Wise (Std 1-12)',
@@ -18884,8 +18936,8 @@ function renderUdiseCompleteMasterView(host, yearKey, filteredSchools) {
     st.masterDomain = m.groupNames[0];
   }
 
-  // Always pin School Identifiers first (0:Academic_Year omitted since tab is already year, 1:UDISE_Code, 2:School_Name, 3:CRC, 4:Panchayat)
-  const pinnedCols = [1, 2, 3, 4];
+  // Always pin School Identifiers + LGD_Village_Name_&_Code first
+  const pinnedCols = [1, 2, 3, 4, 5];
   let domainCols = [];
   if (st.masterDomain === '__ALL_COLS__') {
     domainCols = m.headers.map((_, ci) => ci);
@@ -18996,7 +19048,7 @@ function exportUdiseMasterDomainExcel(yearKey, domainName) {
   const slice = getFilteredMasterSlice(yearKey, filtered);
   if (!slice) return;
   const { m, rows } = slice;
-  const pinned = [1, 2, 3, 4];
+  const pinned = [1, 2, 3, 4, 5];
   const indices = domainName === '__ALL_COLS__'
     ? m.headers.map((_, i) => i)
     : [...pinned, ...m.colGroups.map((g, i) => (g === domainName && !pinned.includes(i) ? i : -1)).filter(i => i >= 0)];
@@ -19033,8 +19085,8 @@ function exportUdiseCompleteMasterWorkbook(yearKey) {
   const allTbl = buildMasterAoaForIndices(m, rows, allIndices, `UDISE+ ${yearKey} MASTER ALL ${m.colCount} COLUMNS (${rows.length} Schools)`);
   appendFastSheet(wb, '0_All_Fields_Master', allTbl.sheetRows);
 
-  // Sheets 2..17: All 16 Thematic Domains cleanly organized (each with UDISE, School, CRC, Panchayat pinned)
-  const pinned = [1, 2, 3, 4];
+  // Sheets 2..17: All 16 Thematic Domains cleanly organized (each with UDISE, School, CRC, Panchayat, LGD_Village_Name_&_Code pinned)
+  const pinned = [1, 2, 3, 4, 5];
   m.groupNames.forEach((grp, idx) => {
     const indices = idx === 0
       ? m.colGroups.map((g, ci) => g === grp ? ci : -1).filter(ci => ci >= 0)
@@ -19063,13 +19115,14 @@ function exportUdiseCompleteMasterWorkbook(yearKey) {
   const panchAgg = aggregateUdiseYearRows(filtered, 'panch');
   const crcAgg = aggregateUdiseYearRows(filtered, 'crc');
   const buildAggAoa = (agg, label) => {
-    const hdr = ['Sr', label, 'CRC(s)', 'Area', 'Schools', 'Pri Schools', 'PP', 'Boys', 'Girls', 'Total 1-12', 'Std 1-5', 'Std 6-8', 'Std 9-10', 'Std 11-12', 'Teachers', 'Avg PTR', 'Classrooms', 'Own+Basic [485]', 'CWSN Tlt', 'Playground', 'ICT Devices', 'Grants Rcvd', 'Grants Exp'];
+    const isP = label.includes('Panchayat');
+    const hdr = ['Sr', label, isP ? 'LGD_Village_Name_&_Code' : 'Panchayat Count', 'CRC(s)', 'Area', 'Schools', 'Pri Schools', 'PP', 'Boys', 'Girls', 'Total 1-12', 'Std 1-5', 'Std 6-8', 'Std 9-10', 'Std 11-12', 'Teachers', 'Avg PTR', 'Classrooms', 'Own+Basic [485]', 'CWSN Tlt', 'Playground', 'ICT Devices', 'Grants Rcvd', 'Grants Exp'];
     const body = agg.map((g, i) => [
-      i + 1, g.name, g.crcList, g.rural ? 'Rural GP' : 'Urban', g.schools, g.priSch, g.pp, g.totB, g.totG, g.totEnr,
+      i + 1, g.name, isP ? g.vilList : g.panchCount, g.crcList, g.rural ? 'Rural GP' : 'Urban', g.schools, g.priSch, g.pp, g.totB, g.totG, g.totEnr,
       g.priEnr, g.upEnr, g.secEnr, g.hsEnr, g.tchTot, g.ptr, g.clsUsed, g.ownBldBasic, g.cwsnToilet, g.playground, g.ictDevTot, g.grantRcvd, g.grantExp
     ]);
     body.push([
-      '', 'GRAND TOTAL', '', '', sum.schools, sum.priSch, sum.pp, sum.totB, sum.totG, sum.totEnr,
+      '', 'GRAND TOTAL', '', '', '', sum.schools, sum.priSch, sum.pp, sum.totB, sum.totG, sum.totEnr,
       agg.reduce((a, x) => a + x.priEnr, 0), agg.reduce((a, x) => a + x.upEnr, 0), agg.reduce((a, x) => a + x.secEnr, 0), agg.reduce((a, x) => a + x.hsEnr, 0),
       sum.tchTot, sum.ptr, sum.clsUsed, sum.basic485Pri, sum.cwsnFunc, sum.playground, sum.ictDev, sum.grantRcvd, sum.grantExp
     ]);
