@@ -17709,18 +17709,24 @@ function renderPai3ModuleView() {
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
           <h4 style="margin:0; font-size:14px; font-weight:800; color:#034433;">
             <i class="fa-solid fa-clipboard-check" style="color:#f97316; margin-right:6px;"></i>
-            All 16 Education Department PAI 3.0 Data Points — Current Filtered Summary
+            All 16 Education Department PAI 3.0 Data Points — Click Any Card to Download Excel (School / CRC / Panchayat / Std 1–12)
           </h4>
-          <span style="font-size:11px; color:#475569; font-weight:700;">Scope: ${st.locScope === 'RURAL' ? 'Rural Gram Panchayats Only' : st.locScope === 'URBAN' ? 'Urban Municipality Only' : 'All Block (Rural GPs + Urban ULB)'}</span>
+          <span id="pai3PtDownloadStatus" style="font-size:11px; color:#475569; font-weight:700;">Scope: ${st.locScope === 'RURAL' ? 'Rural Gram Panchayats Only' : st.locScope === 'URBAN' ? 'Urban Municipality Only' : 'All Block (Rural GPs + Urban ULB)'}</span>
         </div>
         <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(235px, 1fr)); gap:8px;">
           ${ctx.meta.map(m => `
-            <div class="pai-ind-chip">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                <span style="font-size:10.5px; font-weight:800; color:#f97316;">Point #${m.no} [${m.code}] &bull; ${m.level}</span>
-                <span style="font-size:14px; font-weight:800; color:#034433;">${getSummaryVal(m)}</span>
+            <div class="pai-ind-chip" role="button" tabindex="0" onclick="exportPai3IndicatorExcel(${m.no})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();exportPai3IndicatorExcel(${m.no});}" title="Click to download School, CRC, Panchayat & Class-Wise Excel report for Point #${m.no} [${m.code}]">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <span style="font-size:10.5px; font-weight:800; color:#f97316;">Point #${m.no} [${m.code}] &bull; ${m.level}</span>
+                  <span style="font-size:14px; font-weight:800; color:#034433;">${getSummaryVal(m)}</span>
+                </div>
+                <div style="font-size:11px; color:#334155; font-weight:600; margin-top:3px; line-height:1.3;">${m.label}</div>
               </div>
-              <div style="font-size:11px; color:#334155; font-weight:600; margin-top:3px; line-height:1.3;">${m.label}</div>
+              <div class="pai-ind-dl-row">
+                <span style="font-size:10px; color:#64748b; font-weight:700;">${[16, 17, 18, 19].includes(m.no) ? 'AY 2024-25 Std 1-12' : 'AY 2025-26 Std 1-12'}</span>
+                <span class="pai-dl-pill"><i class="fa-solid fa-file-excel"></i> Download Excel</span>
+              </div>
             </div>
           `).join('')}
         </div>
@@ -18484,4 +18490,329 @@ function exportPai3CSV() {
     ? buildPai3AoaRows(ctx.crcs, ctx.totals, 'CRC Cluster')
     : buildPai3AoaRows(ctx.panchayats, ctx.totals, 'Gram Panchayat / ULB');
   downloadAoaAsCsv(`PAI_3_0_${st.subView}_Kadi_${new Date().toISOString().slice(0, 10)}.csv`, aoa);
+}
+
+
+function getPai3PointConfig(pointNo) {
+  const configs = {
+    4: {
+      year: '2025-26',
+      filter: s => s.p15 && s.p4 === 1,
+      auditAllPri: true,
+      extraHeaders: ['Teachers (25-26)', 'PTR (25-26)', 'PTR < 30 [1088]'],
+      extraVals: (p, yrRec) => [yrRec ? yrRec.tchTot : p.tch25, p.ptr25, p.p4 ? 'Yes (<30)' : 'No (>=30)'],
+      extraTotals: (list) => [list.reduce((a, x) => a + (x.yrRec ? x.yrRec.tchTot : x.p.tch25), 0), '-', list.filter(x => x.p.p4 === 1).length],
+      groupMetricLabel: '#4 PTR < 30 [1088]',
+      groupMetricVal: (arr) => arr.filter(x => x.p.p4 === 1).length
+    },
+    5: {
+      year: '2025-26',
+      filter: s => s.p15 && s.p5 === 1,
+      auditAllPri: true,
+      extraHeaders: ['CWSN Boys Func Tlt', 'CWSN Girls Func Tlt', 'CWSN Toilet [483]'],
+      extraVals: (p, yrRec) => [yrRec ? yrRec.cbFunc : 0, yrRec ? yrRec.cgFunc : 0, p.p5 ? 'Yes (Func)' : 'No'],
+      extraTotals: (list) => [list.reduce((a, x) => a + (x.yrRec ? x.yrRec.cbFunc : 0), 0), list.reduce((a, x) => a + (x.yrRec ? x.yrRec.cgFunc : 0), 0), list.filter(x => x.p.p5 === 1).length],
+      groupMetricLabel: '#5 CWSN Toilet [483]',
+      groupMetricVal: (arr) => arr.filter(x => x.p.p5 === 1).length
+    },
+    6: {
+      year: '2025-26',
+      filter: s => s.p6 > 0,
+      extraHeaders: ['Std 6 Enr (25-26)', 'Std 6 Repeaters', 'Std 6 New Adm [1056]', 'Std 5 PY (24-25)'],
+      extraVals: (p, yrRec) => [yrRec ? (yrRec.b[5] + yrRec.g[5]) : 0, yrRec ? yrRec.rep6 : 0, p.p6, p.p16],
+      extraTotals: (list) => [
+        list.reduce((a, x) => a + (x.yrRec ? x.yrRec.b[5] + x.yrRec.g[5] : 0), 0),
+        list.reduce((a, x) => a + (x.yrRec ? x.yrRec.rep6 : 0), 0),
+        list.reduce((a, x) => a + x.p.p6, 0),
+        list.reduce((a, x) => a + x.p.p16, 0)
+      ],
+      groupMetricLabel: '#6 Std 6 New Adm [1056]',
+      groupMetricVal: (arr) => arr.reduce((a, x) => a + x.p.p6, 0)
+    },
+    7: {
+      year: '2025-26',
+      filter: s => s.p7 > 0,
+      extraHeaders: ['Std 9 Enr (25-26)', 'Std 9 Repeaters', 'Std 9 New Adm [1057]', 'Std 8 PY (24-25)'],
+      extraVals: (p, yrRec) => [yrRec ? (yrRec.b[8] + yrRec.g[8]) : 0, yrRec ? yrRec.rep9 : 0, p.p7, p.p17],
+      extraTotals: (list) => [
+        list.reduce((a, x) => a + (x.yrRec ? x.yrRec.b[8] + x.yrRec.g[8] : 0), 0),
+        list.reduce((a, x) => a + (x.yrRec ? x.yrRec.rep9 : 0), 0),
+        list.reduce((a, x) => a + x.p.p7, 0),
+        list.reduce((a, x) => a + x.p.p17, 0)
+      ],
+      groupMetricLabel: '#7 Std 9 New Adm [1057]',
+      groupMetricVal: (arr) => arr.reduce((a, x) => a + x.p.p7, 0)
+    },
+    8: {
+      year: '2025-26',
+      filter: s => s.p15 && s.p8 === 1,
+      auditAllPri: true,
+      extraHeaders: ['Building Status', 'Electricity', 'Drinking Water', 'Sep B/G Toilets', 'Own+Basic [485]'],
+      extraVals: (p, yrRec) => [p.bldLbl, (yrRec && yrRec.elect) ? 'Yes' : 'No', (yrRec && yrRec.water) ? 'Yes' : 'No', (yrRec && yrRec.sepToilets) ? 'Yes' : 'No', p.p8 ? 'Yes' : 'No'],
+      extraTotals: (list) => [
+        `${list.filter(x => x.p.ownBld25).length} Own`,
+        `${list.filter(x => x.yrRec && x.yrRec.elect).length} Yes`,
+        `${list.filter(x => x.yrRec && x.yrRec.water).length} Yes`,
+        `${list.filter(x => x.yrRec && x.yrRec.sepToilets).length} Yes`,
+        list.filter(x => x.p.p8 === 1).length
+      ],
+      groupMetricLabel: '#8 Own+Basic [485]',
+      groupMetricVal: (arr) => arr.filter(x => x.p.p8 === 1).length
+    },
+    9: {
+      year: '2025-26',
+      filter: s => s.p15 && s.p9 === 1,
+      auditAllPri: true,
+      extraHeaders: ['Playground Facility [NEW]'],
+      extraVals: (p) => [p.p9 ? 'Yes' : 'No'],
+      extraTotals: (list) => [list.filter(x => x.p.p9 === 1).length],
+      groupMetricLabel: '#9 Playground [NEW]',
+      groupMetricVal: (arr) => arr.filter(x => x.p.p9 === 1).length
+    },
+    10: {
+      year: '2025-26',
+      filter: s => s.p10 > 0,
+      extraHeaders: ['Std 6 Girls Enr (25-26)', 'Std 6 Girls Rep', 'Std 6 New Girls [713]', 'Std 5 Girls PY (24-25)'],
+      extraVals: (p, yrRec) => [yrRec ? yrRec.g[5] : 0, yrRec ? yrRec.rep6g : 0, p.p10, p.p18],
+      extraTotals: (list) => [
+        list.reduce((a, x) => a + (x.yrRec ? x.yrRec.g[5] : 0), 0),
+        list.reduce((a, x) => a + (x.yrRec ? x.yrRec.rep6g : 0), 0),
+        list.reduce((a, x) => a + x.p.p10, 0),
+        list.reduce((a, x) => a + x.p.p18, 0)
+      ],
+      groupMetricLabel: '#10 Std 6 New Girls [713]',
+      groupMetricVal: (arr) => arr.reduce((a, x) => a + x.p.p10, 0)
+    },
+    11: {
+      year: '2025-26',
+      filter: s => s.p11 > 0,
+      extraHeaders: ['Std 9 Girls Enr (25-26)', 'Std 9 Girls Rep', 'Std 9 New Girls [715]', 'Std 8 Girls PY (24-25)'],
+      extraVals: (p, yrRec) => [yrRec ? yrRec.g[8] : 0, yrRec ? yrRec.rep9g : 0, p.p11, p.p19],
+      extraTotals: (list) => [
+        list.reduce((a, x) => a + (x.yrRec ? x.yrRec.g[8] : 0), 0),
+        list.reduce((a, x) => a + (x.yrRec ? x.yrRec.rep9g : 0), 0),
+        list.reduce((a, x) => a + x.p.p11, 0),
+        list.reduce((a, x) => a + x.p.p19, 0)
+      ],
+      groupMetricLabel: '#11 Std 9 New Girls [715]',
+      groupMetricVal: (arr) => arr.reduce((a, x) => a + x.p.p11, 0)
+    },
+    12: {
+      year: '2025-26',
+      filter: s => (s.priB_25 + s.priG_25) > 0,
+      extraHeaders: ['Std 1-5 Boys', 'Std 1-5 Girls', 'Std 1-5 Total', 'Primary GPI [1059]'],
+      extraVals: (p) => [p.priB_25, p.priG_25, p.priB_25 + p.priG_25, p.p12 ?? 'N/A'],
+      extraTotals: (list) => {
+        const b = list.reduce((a, x) => a + x.p.priB_25, 0);
+        const g = list.reduce((a, x) => a + x.p.priG_25, 0);
+        return [b, g, b + g, b > 0 ? +(g / b).toFixed(3) : 'N/A'];
+      },
+      groupMetricLabel: '#12 GPI Primary [1059]',
+      groupMetricVal: (arr) => {
+        const b = arr.reduce((a, x) => a + x.p.priB_25, 0);
+        const g = arr.reduce((a, x) => a + x.p.priG_25, 0);
+        return b > 0 ? +(g / b).toFixed(3) : '';
+      }
+    },
+    13: {
+      year: '2025-26',
+      filter: s => (s.secB_25 + s.secG_25) > 0,
+      extraHeaders: ['Std 9-10 Boys', 'Std 9-10 Girls', 'Std 9-10 Total', 'Secondary GPI [1060]'],
+      extraVals: (p) => [p.secB_25, p.secG_25, p.secB_25 + p.secG_25, p.p13 ?? 'N/A'],
+      extraTotals: (list) => {
+        const b = list.reduce((a, x) => a + x.p.secB_25, 0);
+        const g = list.reduce((a, x) => a + x.p.secG_25, 0);
+        return [b, g, b + g, b > 0 ? +(g / b).toFixed(3) : 'N/A'];
+      },
+      groupMetricLabel: '#13 GPI Secondary [1060]',
+      groupMetricVal: (arr) => {
+        const b = arr.reduce((a, x) => a + x.p.secB_25, 0);
+        const g = arr.reduce((a, x) => a + x.p.secG_25, 0);
+        return b > 0 ? +(g / b).toFixed(3) : '';
+      }
+    },
+    14: {
+      year: '2025-26',
+      filter: s => (s.upB_25 + s.upG_25) > 0,
+      extraHeaders: ['Std 6-8 Boys', 'Std 6-8 Girls', 'Std 6-8 Total', 'Upper Pri GPI [1061]'],
+      extraVals: (p) => [p.upB_25, p.upG_25, p.upB_25 + p.upG_25, p.p14 ?? 'N/A'],
+      extraTotals: (list) => {
+        const b = list.reduce((a, x) => a + x.p.upB_25, 0);
+        const g = list.reduce((a, x) => a + x.p.upG_25, 0);
+        return [b, g, b + g, b > 0 ? +(g / b).toFixed(3) : 'N/A'];
+      },
+      groupMetricLabel: '#14 GPI Upper Pri [1061]',
+      groupMetricVal: (arr) => {
+        const b = arr.reduce((a, x) => a + x.p.upB_25, 0);
+        const g = arr.reduce((a, x) => a + x.p.upG_25, 0);
+        return b > 0 ? +(g / b).toFixed(3) : '';
+      }
+    },
+    15: {
+      year: '2025-26',
+      filter: s => s.p15 === 1,
+      extraHeaders: ['Lowest Class', 'Highest Class', 'Pri Section [383]'],
+      extraVals: (p, yrRec) => [yrRec ? yrRec.low : 1, yrRec ? yrRec.high : 8, 1],
+      extraTotals: (list) => ['-', '-', list.length],
+      groupMetricLabel: '#15 Pri Section Schools [383]',
+      groupMetricVal: (arr) => arr.length
+    },
+    16: {
+      year: '2024-25',
+      filter: s => s.p16 > 0,
+      extraHeaders: ['Std 5 Boys (24-25)', 'Std 5 Girls (24-25)', 'Std 5 Enr (24-25) [1035]'],
+      extraVals: (p, yrRec) => [yrRec ? yrRec.b[4] : 0, p.p18, p.p16],
+      extraTotals: (list) => [list.reduce((a, x) => a + (x.yrRec ? x.yrRec.b[4] : 0), 0), list.reduce((a, x) => a + x.p.p18, 0), list.reduce((a, x) => a + x.p.p16, 0)],
+      groupMetricLabel: '#16 Std 5 PY Enr [1035]',
+      groupMetricVal: (arr) => arr.reduce((a, x) => a + x.p.p16, 0)
+    },
+    17: {
+      year: '2024-25',
+      filter: s => s.p17 > 0,
+      extraHeaders: ['Std 8 Boys (24-25)', 'Std 8 Girls (24-25)', 'Std 8 Enr (24-25) [1036]'],
+      extraVals: (p, yrRec) => [yrRec ? yrRec.b[7] : 0, p.p19, p.p17],
+      extraTotals: (list) => [list.reduce((a, x) => a + (x.yrRec ? x.yrRec.b[7] : 0), 0), list.reduce((a, x) => a + x.p.p19, 0), list.reduce((a, x) => a + x.p.p17, 0)],
+      groupMetricLabel: '#17 Std 8 PY Enr [1036]',
+      groupMetricVal: (arr) => arr.reduce((a, x) => a + x.p.p17, 0)
+    },
+    18: {
+      year: '2024-25',
+      filter: s => s.p18 > 0,
+      extraHeaders: ['Std 5 Boys (24-25)', 'Std 5 Girls (24-25) [1167]', 'Std 5 Total (24-25)'],
+      extraVals: (p, yrRec) => [yrRec ? yrRec.b[4] : 0, p.p18, p.p16],
+      extraTotals: (list) => [list.reduce((a, x) => a + (x.yrRec ? x.yrRec.b[4] : 0), 0), list.reduce((a, x) => a + x.p.p18, 0), list.reduce((a, x) => a + x.p.p16, 0)],
+      groupMetricLabel: '#18 Std 5 PY Girls [1167]',
+      groupMetricVal: (arr) => arr.reduce((a, x) => a + x.p.p18, 0)
+    },
+    19: {
+      year: '2024-25',
+      filter: s => s.p19 > 0,
+      extraHeaders: ['Std 8 Boys (24-25)', 'Std 8 Girls (24-25) [714]', 'Std 8 Total (24-25)'],
+      extraVals: (p, yrRec) => [yrRec ? yrRec.b[7] : 0, p.p19, p.p17],
+      extraTotals: (list) => [list.reduce((a, x) => a + (x.yrRec ? x.yrRec.b[7] : 0), 0), list.reduce((a, x) => a + x.p.p19, 0), list.reduce((a, x) => a + x.p.p17, 0)],
+      groupMetricLabel: '#19 Std 8 PY Girls [714]',
+      groupMetricVal: (arr) => arr.reduce((a, x) => a + x.p.p19, 0)
+    }
+  };
+  return configs[pointNo] || null;
+}
+
+function buildClassWiseAggRows(items, groupField, metricLabel, metricFn, titleCol, metaLine) {
+  const stdCols = ['Pre-Primary', 'Std 1', 'Std 2', 'Std 3', 'Std 4', 'Std 5', 'Std 6', 'Std 7', 'Std 8', 'Std 9', 'Std 10', 'Std 11', 'Std 12', 'Boys (1-12)', 'Girls (1-12)', 'Total Students (1-12)', 'Grand Total (Incl PP)'];
+  const hdr = ['Sr', titleCol, 'Area', 'CRC Cluster(s)', 'Schools', metricLabel, ...stdCols];
+  const groups = {};
+  items.forEach(item => {
+    const k = item.p[groupField] || 'Unknown';
+    if (!groups[k]) groups[k] = { name: k, rural: item.p.rural, crcs: new Set(), arr: [] };
+    groups[k].crcs.add(item.p.crc);
+    groups[k].arr.push(item);
+  });
+
+  const sumYrField = (arr, fn) => arr.reduce((a, x) => a + (x.yrRec ? fn(x.yrRec) : 0), 0);
+  const body = Object.values(groups).sort((a, b) => a.name.localeCompare(b.name)).map((g, idx) => {
+    const pp = sumYrField(g.arr, r => r.ppTot);
+    const cls = [];
+    for (let c = 0; c < 12; c++) cls.push(sumYrField(g.arr, r => (r.b[c] || 0) + (r.g[c] || 0)));
+    const totB = sumYrField(g.arr, r => r.totB);
+    const totG = sumYrField(g.arr, r => r.totG);
+    const tot12 = totB + totG;
+    return [
+      idx + 1, g.name, g.rural ? 'Rural GP' : 'Urban ULB', [...g.crcs].sort().join(', '),
+      g.arr.length, metricFn(g.arr), pp, ...cls, totB, totG, tot12, pp + tot12
+    ];
+  });
+
+  const gtPp = sumYrField(items, r => r.ppTot);
+  const gtCls = [];
+  for (let c = 0; c < 12; c++) gtCls.push(sumYrField(items, r => (r.b[c] || 0) + (r.g[c] || 0)));
+  const gtB = sumYrField(items, r => r.totB);
+  const gtG = sumYrField(items, r => r.totG);
+  const gt12 = gtB + gtG;
+  body.push(['', 'GRAND TOTAL', '', '', items.length, metricFn(items), gtPp, ...gtCls, gtB, gtG, gt12, gtPp + gt12]);
+
+  return [[metaLine], [], hdr, ...body];
+}
+
+function exportPai3IndicatorExcel(pointNo) {
+  if (typeof XLSX === 'undefined') return;
+  const ctx = getFilteredPai3Context();
+  const cfg = getPai3PointConfig(pointNo);
+  if (!ctx || !cfg) return;
+  const meta = ctx.meta.find(m => m.no === pointNo);
+  if (!meta) return;
+
+  const yrSchools = getUdiseYearDataset(cfg.year);
+  const yrMap = {};
+  yrSchools.forEach(r => { yrMap[r.u] = r; });
+
+  const buildSchoolSheetAoa = (schoolSubset, sheetBanner) => {
+    const joined = schoolSubset.map(p => ({ p, yrRec: yrMap[p.u] || null }));
+    const stdHdr = ['Pre-Primary', 'Std 1', 'Std 2', 'Std 3', 'Std 4', 'Std 5', 'Std 6', 'Std 7', 'Std 8', 'Std 9', 'Std 10', 'Std 11', 'Std 12', 'Boys (1-12)', 'Girls (1-12)', 'Total Students (1-12)', 'Grand Total (Incl PP)'];
+    const hdr = ['Sr', 'UDISE Code', 'School Name', 'CRC Name', 'Panchayat Name', 'Area', 'Category', 'Management', ...cfg.extraHeaders, ...stdHdr];
+
+    const body = joined.map(({ p, yrRec }, idx) => {
+      const pp = yrRec ? yrRec.ppTot : 0;
+      const cls = [];
+      for (let c = 0; c < 12; c++) cls.push(yrRec ? ((yrRec.b[c] || 0) + (yrRec.g[c] || 0)) : 0);
+      const totB = yrRec ? yrRec.totB : 0;
+      const totG = yrRec ? yrRec.totG : 0;
+      const tot12 = totB + totG;
+      return [
+        idx + 1, p.u, p.n, p.crc, p.panch, p.rural ? 'Rural GP' : 'Urban ULB', p.catLbl, p.mgmtLbl,
+        ...cfg.extraVals(p, yrRec), pp, ...cls, totB, totG, tot12, pp + tot12
+      ];
+    });
+
+    const sumYrField = fn => joined.reduce((a, x) => a + (x.yrRec ? fn(x.yrRec) : 0), 0);
+    const gtPp = sumYrField(r => r.ppTot);
+    const gtCls = [];
+    for (let c = 0; c < 12; c++) gtCls.push(sumYrField(r => (r.b[c] || 0) + (r.g[c] || 0)));
+    const gtB = sumYrField(r => r.totB);
+    const gtG = sumYrField(r => r.totG);
+    const gt12 = gtB + gtG;
+    body.push([
+      '', 'GRAND TOTAL', `${joined.length} Schools`, '', '', '', '', '',
+      ...cfg.extraTotals(joined), gtPp, ...gtCls, gtB, gtG, gt12, gtPp + gt12
+    ]);
+
+    return { joined, aoa: [[sheetBanner], [], hdr, ...body] };
+  };
+
+  const matchedSchools = ctx.schools.filter(cfg.filter);
+  const banner = `PAI 3.0 Point #${meta.no} [${meta.code}] — ${meta.label} (Class-Wise Enrolment AY ${cfg.year})`;
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Matching Schools (School, CRC, Panchayat & Class-Wise Enrolment)
+  const s1 = buildSchoolSheetAoa(matchedSchools, banner);
+  appendAoaSheet(wb, 'School Wise (Std 1-12)', s1.aoa);
+
+  // Sheet 2: Panchayat Wise Summary (Std 1-12)
+  appendAoaSheet(
+    wb,
+    'Panchayat Wise (Std 1-12)',
+    buildClassWiseAggRows(s1.joined, 'panch', cfg.groupMetricLabel, cfg.groupMetricVal, 'Panchayat Name', `${banner} — Panchayat Summary`)
+  );
+
+  // Sheet 3: CRC Wise Summary (Std 1-12)
+  appendAoaSheet(
+    wb,
+    'CRC Wise (Std 1-12)',
+    buildClassWiseAggRows(s1.joined, 'crc', cfg.groupMetricLabel, cfg.groupMetricVal, 'CRC Name', `${banner} — CRC Cluster Summary`)
+  );
+
+  // Sheet 4 (for binary Primary norms #4, #5, #8, #9): All Primary Schools Audit (Compliant + Gap)
+  if (cfg.auditAllPri) {
+    const allPri = ctx.schools.filter(s => s.p15 === 1);
+    const s4 = buildSchoolSheetAoa(allPri, `${banner} — All Primary Schools Audit (Yes & No)`);
+    appendAoaSheet(wb, 'All Primary Audit', s4.aoa);
+  }
+
+  const safeShort = meta.short.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const fname = `PAI3_Pt${meta.no}_${meta.code}_${safeShort}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  XLSX.writeFile(wb, fname);
+
+  const statusEl = document.getElementById('pai3PtDownloadStatus');
+  if (statusEl) {
+    statusEl.innerHTML = `<span style="color:#15803d; font-weight:800;"><i class="fa-solid fa-circle-check"></i> Downloaded: ${udiseEsc(fname)} (${matchedSchools.length} Schools)</span>`;
+  }
 }
