@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import openpyxl
 
@@ -12,43 +13,101 @@ print("Reading principal workbook:", XLSX_PATH)
 wb = openpyxl.load_workbook(XLSX_PATH, data_only=True)
 sheet = wb.active
 
+# Detect header row (row containing UDISE_CODE)
+header_row_idx = None
+col_map = {}
+for r in range(1, min(6, sheet.max_row + 1)):
+    vals = [str(sheet.cell(r, c).value or "").strip() for c in range(1, sheet.max_column + 1)]
+    norm = [v.lower().replace(" ", "_") for v in vals]
+    if "udise_code" in norm:
+        header_row_idx = r
+        for ci, key in enumerate(norm, start=1):
+            if key and key not in col_map:
+                col_map[key] = ci
+        break
+
 principals_by_udise = {}
 principal_records = []
 
-for r in range(4, sheet.max_row + 1):
-    sl_no = sheet.cell(r, 1).value
-    dist = sheet.cell(r, 2).value
-    block = sheet.cell(r, 3).value
-    udise = sheet.cell(r, 4).value
-    school = sheet.cell(r, 5).value
-    status = sheet.cell(r, 6).value
-    user_name = sheet.cell(r, 7).value
-    desig = sheet.cell(r, 8).value
-    mobile = sheet.cell(r, 9).value
-    email = sheet.cell(r, 10).value
+def clean_val(v):
+    return str(v).strip() if v is not None else ""
 
-    if udise and str(udise).strip():
-        u_str = str(udise).strip()
-        item = {
-            "sl_no": sl_no,
-            "udise_code": u_str,
-            "school_id": u_str,
-            "school_name": str(school).strip() if school else "",
-            "status": str(status).strip() if status else "0-Operational",
-            "principal_name": str(user_name).strip() if user_name else "",
-            "designation": str(desig).strip() if desig else "PRINCIPAL",
-            "mobile": str(mobile).strip() if mobile else "",
-            "email": str(email).strip() if email else "",
-            "district": str(dist).strip() if dist else "MAHESANA",
-            "block": str(block).strip() if block else "KADI",
-            "cluster": "",
-            "management": "",
-            "category": ""
-        }
-        principal_records.append(item)
-        principals_by_udise[u_str] = item
+start_row = (header_row_idx + 1) if header_row_idx else 4
+udise_re = re.compile(r"^\d{11}$")
 
-print(f"Loaded {len(principal_records)} principal records.")
+for r in range(start_row, sheet.max_row + 1):
+    if header_row_idx and "udise_code" in col_map:
+        raw_udise = clean_val(sheet.cell(r, col_map["udise_code"]).value)
+        if udise_re.match(raw_udise):
+            sl_no = sheet.cell(r, col_map.get("sl_no", 1)).value
+            u_str = raw_udise
+            school = clean_val(sheet.cell(r, col_map.get("school_name", 3)).value)
+            dist_code = clean_val(sheet.cell(r, col_map.get("district_code", 4)).value)
+            dist_name = clean_val(sheet.cell(r, col_map.get("district_name", 5)).value)
+            dist = f"{dist_name}-{dist_code}" if dist_name and dist_code else (dist_name or "MAHESANA-2404")
+            blk_code = clean_val(sheet.cell(r, col_map.get("block_code", 6)).value)
+            blk_name = clean_val(sheet.cell(r, col_map.get("block_name", 7)).value)
+            block = f"{blk_name} ({blk_code})" if blk_name and blk_code else (blk_name or "KADI (240402)")
+            st_code = clean_val(sheet.cell(r, col_map.get("school_status_code", 8)).value)
+            st_lbl = clean_val(sheet.cell(r, col_map.get("school_status", 9)).value)
+            status = f"{st_code}-{st_lbl}" if st_code and st_lbl else (st_lbl or "0-Operational")
+            user_name = clean_val(sheet.cell(r, col_map.get("user_full_name", 10)).value)
+            desig = clean_val(sheet.cell(r, col_map.get("user_designation", 11)).value)
+            mobile = clean_val(sheet.cell(r, col_map.get("user_mobile", 12)).value)
+            email = clean_val(sheet.cell(r, col_map.get("user_email", 13)).value)
+        else:
+            # Handle legacy fallback row layout (e.g., if pasted with 11-digit UDISE in col 4)
+            legacy_u = clean_val(sheet.cell(r, 4).value)
+            if not udise_re.match(legacy_u):
+                continue
+            u_str = legacy_u
+            sl_no = sheet.cell(r, 1).value
+            dist = clean_val(sheet.cell(r, 2).value) or "MAHESANA-2404"
+            block = clean_val(sheet.cell(r, 3).value) or "KADI (240402)"
+            school = clean_val(sheet.cell(r, 5).value)
+            status = clean_val(sheet.cell(r, 6).value) or "0-Operational"
+            user_name = clean_val(sheet.cell(r, 7).value)
+            desig = clean_val(sheet.cell(r, 8).value)
+            mobile = clean_val(sheet.cell(r, 9).value)
+            email = clean_val(sheet.cell(r, 10).value)
+    else:
+        u_str = clean_val(sheet.cell(r, 4).value)
+        if not udise_re.match(u_str):
+            continue
+        sl_no = sheet.cell(r, 1).value
+        dist = clean_val(sheet.cell(r, 2).value) or "MAHESANA-2404"
+        block = clean_val(sheet.cell(r, 3).value) or "KADI (240402)"
+        school = clean_val(sheet.cell(r, 5).value)
+        status = clean_val(sheet.cell(r, 6).value) or "0-Operational"
+        user_name = clean_val(sheet.cell(r, 7).value)
+        desig = clean_val(sheet.cell(r, 8).value)
+        mobile = clean_val(sheet.cell(r, 9).value)
+        email = clean_val(sheet.cell(r, 10).value)
+
+    # Deduplicate by UDISE_CODE (preserve primary entry when duplicate trailing rows exist)
+    if u_str in principals_by_udise:
+        continue
+
+    item = {
+        "sl_no": len(principal_records) + 1,
+        "udise_code": u_str,
+        "school_id": u_str,
+        "school_name": school,
+        "status": status,
+        "principal_name": user_name,
+        "designation": desig if desig else "PRINCIPAL",
+        "mobile": mobile,
+        "email": email,
+        "district": dist,
+        "block": block,
+        "cluster": "",
+        "management": "",
+        "category": ""
+    }
+    principal_records.append(item)
+    principals_by_udise[u_str] = item
+
+print(f"Loaded {len(principal_records)} unique principal records.")
 
 # Load existing dashboard_data.json to merge cluster & management
 dash_data = {}
